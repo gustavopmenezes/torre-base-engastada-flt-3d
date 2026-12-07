@@ -1,0 +1,2270 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230f172a'/><path d='M16 52 L26 12 L38 12 L48 52 M20 38 L44 38 M23 25 L41 25 M20 38 L41 25 M44 38 L23 25' stroke='%2338bdf8' stroke-width='4' fill='none' stroke-linecap='round'/></svg>">
+<title>Rotulada ou Engastada? · Reconstrução 3D da Torre, Ligações &amp; FLT (NBR 8800)</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js"
+  }
+}
+</script>
+<style>
+  :root {
+    --fundo: #0b1120;
+    --painel: #ffffff;
+    --tinta: #15202e;
+    --fraco: #5b6470;
+    --linha: #d6dde6;
+    --marca: #184980;
+    --marca-escura: #0f2f54;
+    --acento: #0284c7;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    font: 14px/1.42 "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--tinta); background: var(--fundo);
+    user-select: none;
+  }
+
+  /* ---------- Shell estilo SET0418 / Pontes: Sidebar Esquerda + Palco 3D ---------- */
+  #app-shell { display: flex; width: 100vw; height: 100vh; overflow: hidden; }
+  #esq {
+    width: 336px; flex: 0 0 336px; height: 100vh; background: #ffffff;
+    border-right: 1px solid var(--linha); display: flex; flex-direction: column; z-index: 20;
+    box-shadow: 4px 0 18px rgba(2, 6, 23, 0.18);
+  }
+  body.gaveta-fechada #esq { display: none; }
+  #stage-col {
+    flex: 1 1 0; min-width: 0; height: 100vh; position: relative; overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #1e293b 0%, #090e1a 100%);
+  }
+  #cena { position: absolute; inset: 0; z-index: 1; }
+  canvas { display: block; }
+
+  /* ---------- Sidebar Header & Tabs ---------- */
+  #esq header { padding: 12px 13px 10px; border-bottom: 1px solid var(--linha); background: #f8fafc; }
+  .eyebrow-badge {
+    display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .06em;
+    text-transform: uppercase; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;
+    padding: 2px 7px; border-radius: 999px; margin-bottom: 5px;
+  }
+  #esq h1 { font-size: 15.5px; margin: 0 0 3px; color: #0f172a; line-height: 1.25; }
+  #esq .sub { color: var(--fraco); font-size: 11.8px; line-height: 1.38; }
+  .cta-modal {
+    width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 7px;
+    border: 1px solid var(--marca); background: var(--marca); color: #fff;
+    font-weight: 700; font-size: 12.5px; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; gap: 6px; transition: background .15s;
+  }
+  .cta-modal:hover { background: var(--marca-escura); }
+  .quick-links {
+    margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--linha);
+    display: flex; flex-wrap: wrap; gap: 5px; align-items: center; justify-content: space-between;
+  }
+  .q-link {
+    font-size: 11.2px; font-weight: 700; padding: 3px 8px; border-radius: 5px;
+    border: 1px solid #cbd5e1; background: #fff; color: var(--marca);
+    text-decoration: none; cursor: pointer;
+  }
+  .q-link:hover { background: #eaf2fb; border-color: var(--marca); }
+
+  .esq-tabs { display: flex; border-bottom: 1px solid var(--linha); background: #fff; }
+  .esq-tab {
+    flex: 1; padding: 8.5px 6px; border: 0; border-bottom: 2.5px solid transparent;
+    border-radius: 0; background: transparent; font-size: 12px; font-weight: 700;
+    color: var(--fraco); cursor: pointer;
+  }
+  .esq-tab.ativo { color: var(--marca); border-bottom-color: var(--marca); background: #f8fafc; }
+  .rol { overflow-y: auto; padding: 10px 13px 18px; flex: 1; user-select: text; }
+  .rol[hidden] { display: none !important; }
+
+  h2 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--fraco); margin: 13px 0 6px; font-weight: 800;
+  }
+  h2:first-child { margin-top: 2px; }
+  .slide-list { display: flex; flex-direction: column; gap: 5px; }
+  .slide-item-btn {
+    text-align: left; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--linha);
+    background: #fff; color: var(--tinta); cursor: pointer; display: flex;
+    align-items: flex-start; gap: 8px; transition: all .15s; font-size: 12.2px; line-height: 1.3;
+  }
+  .slide-item-btn:hover { border-color: var(--marca); background: #f8fafc; }
+  .slide-item-btn.ativo {
+    background: #184980; border-color: #184980; color: #fff;
+    box-shadow: 0 3px 10px rgba(24, 73, 128, 0.22);
+  }
+  .slide-item-btn .s-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 50%; background: #e2e8f0;
+    color: #0f172a; font-size: 11px; font-weight: 800; flex: none; margin-top: 1px;
+  }
+  .slide-item-btn.ativo .s-num { background: #fbbf24; color: #0f172a; }
+  .slide-item-btn .s-sub { display: block; font-size: 10.8px; opacity: 0.82; margin-top: 1px; }
+
+  .botoes { display: flex; flex-wrap: wrap; gap: 5px; }
+  button {
+    font: inherit; font-size: 12.2px; padding: 5px 9px; border: 1px solid var(--linha);
+    border-radius: 6px; background: #fff; color: var(--tinta); cursor: pointer;
+  }
+  button:hover { border-color: var(--marca); }
+  button.ativo { background: var(--marca); border-color: var(--marca); color: #fff; }
+
+  .grupo {
+    display: flex; align-items: center; gap: 7px; padding: 4px 0;
+    cursor: pointer; font-size: 12.3px; user-select: none;
+  }
+  .grupo input { margin: 0; width: 15px; height: 15px; flex: none; accent-color: var(--marca); }
+  .cor { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.25); flex: none; }
+  .grupo .gn { flex: 1; min-width: 0; line-height: 1.25; }
+  .grupo .q { color: var(--fraco); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Ficha Técnica NBR 8800 ---------- */
+  .ficha-box h3 { margin: 2px 0 4px; font-size: 15px; color: #0f172a; line-height: 1.25; }
+  .ficha-tag {
+    display: inline-block; background: #eaf2fb; color: #184980; border: 1px solid #bfdbfe;
+    font-family: Consolas, monospace; font-size: 11px; font-weight: 700;
+    padding: 2px 7px; border-radius: 4px; margin-bottom: 5px;
+  }
+  .ficha-table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+  .ficha-table td { padding: 5px 0; vertical-align: top; border-top: 1px solid var(--linha); font-size: 12px; line-height: 1.38; }
+  .ficha-table td:first-child { color: var(--fraco); width: 98px; padding-right: 8px; font-weight: 700; }
+  .ficha-why {
+    margin-top: 8px; padding: 9px 11px; border-radius: 8px;
+    background: #f0f9ff; border-left: 3.5px solid #0284c7; font-size: 12px; color: #0c4a6e; line-height: 1.42;
+  }
+
+  /* ---------- Barra Superior no Palco 3D ---------- */
+  .painel {
+    position: absolute; background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(203, 213, 225, 0.85);
+    border-radius: 9px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); backdrop-filter: blur(8px);
+  }
+  #barra-topo {
+    top: 12px; left: 12px; display: flex; align-items: center; gap: 5px;
+    padding: 5px 8px; z-index: 18; flex-wrap: wrap; max-width: calc(100% - 24px);
+  }
+  #barra-topo button { font-size: 11.8px; padding: 4.5px 8.5px; font-weight: 600; white-space: nowrap; }
+  #btn-entrar.ativo, #btn-pessoa.ativo { background: #047857; border-color: #047857; color: #fff; }
+  #btn-raiox.ativo { background: #0284c7; border-color: #0284c7; color: #fff; }
+  #btn-comp.ativo { background: #d97706; border-color: #d97706; color: #fff; }
+  #btn-flt.ativo { background: #be123c; border-color: #be123c; color: #fff; }
+
+  /* ---------- Navegação Lateral de Slides (‹ / › + Dica da Seta no Slide 1!) ---------- */
+  @keyframes bobLeft { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-3px); } }
+  @keyframes bobRight { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+  @keyframes pulseArrow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.65), 0 8px 22px rgba(0,0,0,0.4); }
+    50% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0), 0 8px 22px rgba(0,0,0,0.4); }
+  }
+  .nav-circle {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 17;
+    width: 48px; height: 48px; border-radius: 50%; padding: 0;
+    background: rgba(15, 23, 42, 0.90); border: 2px solid #38bdf8; color: #f8fafc;
+    font-size: 26px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); cursor: pointer; transition: all .18s;
+  }
+  .nav-circle:hover:not(.inativo) { background: #0284c7; border-color: #bae6fd; color: #fff; transform: translateY(-50%) scale(1.06); }
+  .nav-circle.inativo { opacity: .28; border-color: #64748b; color: #94a3b8; cursor: default; }
+  #nav-prev { left: 16px; }
+  #nav-prev:not(.inativo) span { animation: bobLeft 1.9s ease-in-out infinite; }
+  #nav-next { right: 16px; animation: pulseArrow 2.2s infinite; }
+  #nav-next:not(.inativo) span { animation: bobRight 1.5s ease-in-out infinite; }
+
+  #seta-dica-s1 {
+    position: absolute; top: 50%; right: 74px; transform: translateY(-50%); z-index: 17;
+    background: linear-gradient(135deg, #0284c7, #1d4ed8); color: #fff;
+    border: 1px solid #7dd3fc; border-radius: 999px; padding: 6px 13px;
+    font-size: 12px; font-weight: 700; white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(2, 132, 199, 0.45); pointer-events: auto; cursor: pointer;
+    animation: bobRight 1.6s ease-in-out infinite;
+  }
+  #seta-dica-s1[hidden] { display: none !important; }
+
+  /* ---------- Card Enxuto do Slide Atual sobre o 3D ---------- */
+  #slide-card {
+    position: absolute; left: 16px; bottom: 52px; z-index: 16;
+    width: min(500px, calc(100% - 32px));
+    background: rgba(15, 23, 42, 0.90); color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.32); border-left: 4px solid #38bdf8;
+    border-radius: 12px; padding: 12px 15px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); backdrop-filter: blur(10px);
+  }
+  #slide-card[hidden] { display: none !important; }
+  .sc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .sc-counter {
+    background: #38bdf8; color: #0f172a; font-weight: 800; font-size: 11px;
+    padding: 2px 8px; border-radius: 999px; letter-spacing: .03em;
+  }
+  .sc-tag { font-size: 11px; font-weight: 700; color: #93c5fd; text-transform: uppercase; letter-spacing: .05em; }
+  #sc-title { font-size: 15.5px; font-weight: 700; color: #ffffff; margin: 2px 0 5px; line-height: 1.25; }
+  #sc-body { font-size: 12.5px; color: #cbd5e1; line-height: 1.45; }
+  #sc-body strong { color: #fde68a; }
+  .sc-actions { margin-top: 9px; display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+  .sc-btn {
+    background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45);
+    padding: 4.5px 10px; border-radius: 6px; font-size: 11.8px; font-weight: 700; cursor: pointer;
+  }
+  .sc-btn:hover { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .sc-btn.walk { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.48); }
+  .sc-btn.walk:hover { background: #059669; color: #fff; }
+
+  /* ---------- Dots Inferiores ---------- */
+  #vista-dots {
+    position: absolute; bottom: 13px; left: 50%; transform: translateX(-50%); z-index: 16;
+    display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(148, 163, 184, 0.3);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+  .vdot {
+    width: 10px; height: 10px; border-radius: 50%; padding: 0;
+    border: 1.5px solid #94a3b8; background: transparent; cursor: pointer; transition: all .18s;
+  }
+  .vdot:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.35); }
+  .vdot.ativo { width: 24px; border-radius: 999px; background: #38bdf8; border-color: #38bdf8; }
+  .vdot.walk-dot { border-color: #34d399; }
+  .vdot.walk-dot.ativo { background: #10b981; border-color: #10b981; }
+
+  /* ---------- Chamadas 3D Dinâmicas (Estilo Pontes chamadas.ts) ---------- */
+  #overlay-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 12;
+  }
+  #callouts-layer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 13;
+  }
+  .chamada-pill {
+    position: absolute; max-width: 255px;
+    background: rgba(15, 23, 42, 0.92); color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.36); border-left: 3px solid var(--c, #38bdf8);
+    border-radius: 7px; padding: 5px 9px; font-size: 11.8px; line-height: 1.3;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); backdrop-filter: blur(5px);
+    pointer-events: auto; cursor: pointer; transition: transform .12s;
+  }
+  .chamada-pill:hover { transform: scale(1.03); border-color: #fff; }
+  .chamada-pill b { color: #fff; display: block; font-size: 12px; }
+  .chamada-pill span { color: #cbd5e1; font-size: 11px; }
+
+  /* ---------- HUD Modo Caminhada (1ª / 3ª Pessoa + Voo Livre) ---------- */
+  #walk-crosshair {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 20px; height: 20px; z-index: 21; pointer-events: none;
+  }
+  #walk-crosshair::before, #walk-crosshair::after {
+    content: ""; position: absolute; background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 0 3px rgba(15, 23, 42, 0.95);
+  }
+  #walk-crosshair::before { left: 9px; top: 2px; width: 2px; height: 16px; }
+  #walk-crosshair::after { top: 9px; left: 2px; width: 16px; height: 2px; }
+  #cena.modo-walk { cursor: crosshair; }
+
+  #hud-walk {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 48px; z-index: 22;
+    max-width: calc(100% - 24px); background: rgba(15, 23, 42, 0.94); color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.38); border-radius: 11px;
+    padding: 9px 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48); font-size: 12px;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 7px 10px;
+  }
+  #hud-walk[hidden], #walk-crosshair[hidden], #touch-pad[hidden] { display: none !important; }
+  #hud-walk .hw-badge {
+    background: #065f46; color: #a7f3d0; padding: 3px 9px; border-radius: 999px;
+    font-weight: 700; font-size: 11.2px; font-variant-numeric: tabular-nums;
+  }
+  #hud-walk .hw-badge.voo { background: #1d4ed8; color: #dbeafe; }
+  #hud-walk button { background: #1e293b; color: #f8fafc; border-color: #475569; font-size: 11.5px; padding: 4px 9px; }
+  #hud-walk button.ativo { background: #059669; border-color: #059669; color: #fff; }
+  #hud-walk .hw-dica {
+    color: #cbd5e1; font-size: 11.2px; width: 100%;
+    border-top: 1px solid rgba(255, 255, 255, 0.13); padding-top: 5px;
+  }
+
+  /* Touch D-pad para celular */
+  #touch-pad {
+    position: absolute; left: 16px; bottom: 135px; z-index: 23;
+    display: grid; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(2, 42px); gap: 5px;
+  }
+  .tp-btn {
+    background: rgba(15, 23, 42, 0.82); color: #fff; border: 1px solid rgba(148, 163, 184, 0.45);
+    border-radius: 9px; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    touch-action: none;
+  }
+
+  /* ---------- Tooltip Hover ---------- */
+  #hover-tip {
+    position: fixed; pointer-events: none; display: none; z-index: 45; max-width: 300px;
+    background: rgba(15, 23, 42, 0.96); color: #f8fafc; border: 1.5px solid #38bdf8;
+    border-radius: 9px; padding: 8px 11px; font-size: 11.8px; line-height: 1.36;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+  }
+  #hover-tip .ht-tit { font-weight: 700; color: #7dd3fc; font-size: 12.5px; margin-bottom: 2px; }
+  #hover-tip .ht-sub { color: #fde68a; font-size: 11px; margin-bottom: 3px; }
+  #hover-tip .ht-meta { color: #94a3b8; font-size: 10.8px; border-top: 1px solid rgba(255,255,255,.14); padding-top: 4px; margin-top: 4px; }
+
+  /* ---------- POPUP INICIAL: 4 Prints Originais + Pergunta Inicial ---------- */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(6, 11, 23, 0.82); backdrop-filter: blur(7px);
+    display: flex; align-items: center; justify-content: center; padding: 18px;
+  }
+  .modal-backdrop[hidden] { display: none !important; }
+  .popup-card {
+    position: relative; width: 100%; max-width: 980px; max-height: 92vh;
+    background: #0f172a; color: #f1f5f9;
+    border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 16px;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.65);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  /* Botão circular × limpo no canto superior direito! */
+  .circle-close-btn {
+    position: absolute; top: 14px; right: 14px; z-index: 10;
+    width: 36px; height: 36px; border-radius: 50%; padding: 0;
+    background: rgba(30, 41, 59, 0.92); border: 1.5px solid rgba(148, 163, 184, 0.45);
+    color: #f8fafc; font-size: 20px; font-weight: 700; line-height: 1;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: all .15s;
+  }
+  .circle-close-btn:hover { background: #ef4444; border-color: #fca5a5; color: #fff; transform: scale(1.06); }
+
+  .popup-body { padding: 22px 24px 20px; overflow-y: auto; user-select: text; }
+  .q-bubble {
+    background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(56, 189, 248, 0.4);
+    border-left: 4px solid #38bdf8; border-radius: 11px; padding: 13px 46px 13px 16px;
+    margin-bottom: 15px;
+  }
+  .q-label {
+    font-size: 10.8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+    color: #38bdf8; margin-bottom: 4px;
+  }
+  .q-text { font-size: 16.5px; font-weight: 700; color: #ffffff; line-height: 1.35; }
+  .q-ans-strip {
+    margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.2);
+    font-size: 12.6px; color: #cbd5e1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  .pill-ok {
+    background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45);
+    font-weight: 800; font-size: 11.2px; padding: 2px 9px; border-radius: 999px;
+  }
+
+  .prints-toolbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    gap: 8px; margin-bottom: 10px;
+  }
+  .prints-toolbar span { font-size: 12.2px; color: #94a3b8; font-weight: 600; }
+  .enhance-btn {
+    background: #1e293b; color: #fde68a; border: 1px solid #f59e0b;
+    font-size: 11.8px; font-weight: 700; padding: 4.5px 11px; border-radius: 999px; cursor: pointer;
+  }
+  .enhance-btn.ativo { background: #f59e0b; color: #0f172a; }
+
+  .prints-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px;
+  }
+  .print-card {
+    position: relative; border-radius: 10px; overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.28); background: #020617;
+    cursor: zoom-in; group: true;
+  }
+  .print-card img {
+    width: 100%; height: 195px; object-fit: cover; display: block;
+    transition: transform .22s, filter .22s;
+  }
+  .prints-grid.realce img {
+    filter: brightness(1.65) contrast(1.45) saturate(1.12);
+  }
+  .print-card:hover img { transform: scale(1.03); }
+  .print-cap {
+    position: absolute; inset: auto 0 0 0;
+    background: linear-gradient(to top, rgba(2,6,23,0.94) 0%, rgba(2,6,23,0.65) 70%, transparent 100%);
+    padding: 16px 10px 7px; font-size: 11.5px; color: #e2e8f0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .print-cap b { color: #7dd3fc; }
+
+  .popup-footer {
+    padding: 13px 24px; background: #090f1d; border-top: 1px solid rgba(148, 163, 184, 0.2);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .btn-start-tour {
+    background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
+    border: 1px solid #7dd3fc; padding: 9px 18px; border-radius: 9px;
+    font-size: 13.5px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+  }
+  .btn-start-tour:hover { filter: brightness(1.1); }
+  .btn-start-walk {
+    background: #065f46; color: #d1fae5; border: 1px solid #10b981;
+    padding: 9px 14px; border-radius: 9px; font-size: 12.8px; font-weight: 700; cursor: pointer;
+  }
+  .btn-start-walk:hover { background: #047857; color: #fff; }
+
+  /* ---------- Lightbox de Zoom individual nos Prints ---------- */
+  #lightbox-modal { z-index: 120; }
+  .lb-box {
+    position: relative; max-width: min(1150px, 95vw); max-height: 90vh;
+    background: #020617; border: 1px solid rgba(148,163,184,0.35); border-radius: 14px;
+    padding: 12px; display: flex; flex-direction: column; align-items: center;
+  }
+  #lb-img {
+    max-width: 100%; max-height: 76vh; border-radius: 8px; display: block;
+  }
+  #lb-img.realce { filter: brightness(1.65) contrast(1.45) saturate(1.12); }
+  .lb-bar {
+    margin-top: 10px; width: 100%; display: flex; justify-content: space-between;
+    align-items: center; gap: 10px; color: #e2e8f0; font-size: 12.5px;
+  }
+
+  @media (max-width: 860px) {
+    #esq { position: absolute; left: 0; top: 0; bottom: 0; width: 290px; }
+    .prints-grid { grid-template-columns: 1fr; }
+    .print-card img { height: 175px; }
+    #slide-card { width: calc(100% - 24px); left: 12px; bottom: 48px; padding: 10px 12px; }
+    #seta-dica-s1 { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app-shell">
+  <!-- SIDEBAR ESQUERDA -->
+  <aside id="esq" aria-label="Painel estrutural e slides 3D">
+    <header>
+      <span class="eyebrow-badge">ESTRUTURAS METÁLICAS · NBR 8800</span>
+      <h1>Torre Treliçada: Base Engastada &amp; FLT</h1>
+      <div class="sub">Análise forense 3D dos apoios, fustes, chapas de nó e travamento contra Flambagem Lateral com Torção.</div>
+      <button type="button" id="btn-abrir-popup" class="cta-modal">📸 Ver 4 Prints &amp; Pergunta Inicial</button>
+      <div class="quick-links">
+        <button type="button" class="q-link" id="btn-ir-andar-side">🚶 Andar pela Obra</button>
+        <a class="q-link" href="./torre_base_3d.obj" download>⬇ Malha 3D (.OBJ)</a>
+      </div>
+    </header>
+
+    <div class="esq-tabs">
+      <button type="button" id="etab-tour" class="esq-tab ativo">☰ Slides 3D &amp; Camadas</button>
+      <button type="button" id="etab-ficha" class="esq-tab">🔍 Ficha da Peça</button>
+    </div>
+
+    <!-- ABA 1: TOUR EM SLIDES + CAMADAS -->
+    <div class="rol" id="rol-tour">
+      <h2>Roteiro Guiado pelo 3D (Setas ← →)</h2>
+      <div class="slide-list" id="slide-list"></div>
+
+      <h2>Camadas do Modelo 3D</h2>
+      <label class="grupo"><input type="checkbox" id="chk-pedestal" checked><span class="cor" style="background:#94a3b8"></span><span class="gn">Pedestais / Fustes Concreto</span><span class="q">4 un</span></label>
+      <label class="grupo"><input type="checkbox" id="chk-luva" checked><span class="cor" style="background:#d97706"></span><span class="gn">Luvas Trapezoidais Engastadas</span><span class="q">4 conj</span></label>
+      <label class="grupo"><input type="checkbox" id="chk-paraf" checked><span class="cor" style="background:#38bdf8"></span><span class="gn">Parafusos A325 &amp; Chumbadores</span><span class="q">112 un</span></label>
+      <label class="grupo"><input type="checkbox" id="chk-montantes" checked><span class="cor" style="background:#57463d"></span><span class="gn">Montantes Principais (Pernas)</span><span class="q">4 barras</span></label>
+      <label class="grupo"><input type="checkbox" id="chk-trelica" checked><span class="cor" style="background:#786153"></span><span class="gn">Travessas, Diagonais &amp; Gussets</span><span class="q">3 módulos</span></label>
+      <label class="grupo"><input type="checkbox" id="chk-topo" checked><span class="cor" style="background:#475569"></span><span class="gn">Plataforma Superior &amp; Escada</span><span class="q">+9,8 m</span></label>
+      <label class="grupo"><input type="checkbox" id="chk-neve" checked><span class="cor" style="background:#e2e8f0"></span><span class="gn">Ambiente Nevado &amp; Floresta</span><span class="q">Cena</span></label>
+    </div>
+
+    <!-- ABA 2: FICHA TÉCNICA DA PEÇA SELECIONADA -->
+    <div class="rol" id="rol-ficha" hidden>
+      <div class="ficha-box" id="ficha-conteudo">
+        <p style="color:#5b6470;font-size:12.5px;margin:8px 0">
+          Clique em <b>qualquer peça, parafuso, chapa de nó ou pedestal 3D</b> para dar zoom automático, destacar em Raio-X e abrir a explicação completa do nome, função e verificação NBR 8800.
+        </p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- PALCO 3D -->
+  <main id="stage-col">
+    <div id="cena"></div>
+    <svg id="overlay-svg"></svg>
+    <div id="callouts-layer"></div>
+
+    <div id="barra-topo" class="painel">
+      <button type="button" id="btn-gaveta" class="ativo" title="Mostrar/ocultar painel lateral">☰ Painel</button>
+      <button type="button" id="btn-popup-top" title="Abrir popup com os 4 prints originais e a pergunta">📸 Prints &amp; Pergunta</button>
+      <button type="button" id="btn-entrar" title="Andar pela obra estilo Minecraft (WASD + Mouse + Voo)">🚶 Andar (1ª/3ª)</button>
+      <button type="button" id="btn-pessoa" hidden title="Alternar 1ª e 3ª pessoa (Tecla V)">👤 3ª Pessoa (V)</button>
+      <button type="button" id="btn-raiox" title="Deixar concreto transparente mostrando espera/stub e binário T-C">🔬 Raio-X Fundação</button>
+      <button type="button" id="btn-comp" title="Mostrar simulação lado a lado: Base Engastada vs. Base Rotulada">⚖ Engastada × Rotulada</button>
+      <button type="button" id="btn-flt" title="Mostrar viga 3D sofrendo Flambagem Lateral com Torção (FLT)">🌀 Demo FLT 3D</button>
+      <button type="button" id="btn-zfit" title="Reenquadrar slide atual">Enquadrar</button>
+    </div>
+
+    <!-- Setas laterais estilo Slide / Projeto 49 -->
+    <button type="button" id="nav-prev" class="nav-circle inativo" aria-label="Slide anterior" title="Slide anterior (←)"><span>‹</span></button>
+    <div id="seta-dica-s1" title="Clique ou aperte a seta → do teclado">Avance pelos slides 3D com <b>→</b></div>
+    <button type="button" id="nav-next" class="nav-circle" aria-label="Próximo slide" title="Próximo slide (→)"><span>›</span></button>
+
+    <!-- Card do Slide Atual -->
+    <div id="slide-card">
+      <div class="sc-top">
+        <span class="sc-counter" id="sc-counter">1 / 8</span>
+        <span class="sc-tag" id="sc-tag">ENQUADRAMENTO DA CENA</span>
+      </div>
+      <div id="sc-title">Rotulada ou Engastada? (Perspectiva Original)</div>
+      <div id="sc-body"></div>
+      <div class="sc-actions" id="sc-actions"></div>
+    </div>
+
+    <div id="vista-dots" aria-label="Navegação rápida entre slides 3D"></div>
+
+    <!-- Mira & HUD do Modo Caminhada -->
+    <div id="walk-crosshair" hidden aria-hidden="true"></div>
+    <div id="touch-pad" hidden>
+      <div></div>
+      <button type="button" class="tp-btn" data-k="KeyW">▲</button>
+      <div></div>
+      <button type="button" class="tp-btn" data-k="KeyA">◀</button>
+      <button type="button" class="tp-btn" data-k="KeyS">▼</button>
+      <button type="button" class="tp-btn" data-k="KeyD">▶</button>
+    </div>
+    <div id="hud-walk" hidden>
+      <span class="hw-badge" id="hw-estado">Piso · Y = +0,00 m</span>
+      <button type="button" id="hw-visao" class="ativo">👤 3ª Pessoa (V)</button>
+      <button type="button" id="hw-voar">🪂 Voar (Espaço×2)</button>
+      <button type="button" id="hw-topo">⬆ Subir na Plataforma</button>
+      <button type="button" id="hw-sair">✕ Voltar aos Slides (Esc)</button>
+      <div class="hw-dica">
+        <b>WASD ou Setas ↑↓←→</b> andar pela obra (passe por baixo da travessa entre os pedestais!) · <b>Mouse</b> olhar direto · <b>Espaço</b> pular no pedestal · <b>Espaço×2</b> voar · <b>Shift</b> descer · <b>Clique</b> inspecionar peça
+      </div>
+    </div>
+
+    <div id="hover-tip"></div>
+  </main>
+</div>
+
+<!-- POPUP INICIAL: PERGUNTA + 4 PRINTS ORIGINAIS -->
+<div id="popup-origem" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Prints originais e pergunta inicial">
+  <div class="popup-card">
+    <button type="button" class="circle-close-btn" id="btn-fechar-popup" aria-label="Fechar popup" title="Fechar (Esc)">×</button>
+    <div class="popup-body">
+      <div class="q-bubble">
+        <div class="q-label">Pergunta Inicial &amp; Capturas da Cena</div>
+        <div class="q-text">“rotulada ou engastada? consegue explicar nomes e reconstruir em 3D o flt e o motivo de ser assim?”</div>
+        <div class="q-ans-strip">
+          <span class="pill-ok">VEREDITO: BASE ENGASTADA</span>
+          <span>Luva alta com nervuras trapezoidais + 3 níveis de parafusos + espera chumbada no fuste + nó central anti-FLT (<i>L<sub>b</sub></i>/2).</span>
+        </div>
+      </div>
+
+      <div class="prints-toolbar">
+        <span>📸 Os 4 prints originais tirados da cena (clique em qualquer foto para ampliar):</span>
+        <button type="button" id="btn-realce-prints" class="enhance-btn ativo">☀ Realce Noturno: ON</button>
+      </div>
+
+      <div class="prints-grid realce" id="prints-grid">
+        <div class="print-card" data-idx="0">
+          <img src="./img/print-1.png" alt="Print 1 — Perna esquerda inclinada, pedestal com 3 frisos e pescoço livre até o 1º nó">
+          <div class="print-cap"><span><b>Print 1/4</b> · Perna esquerda inclinada e pescoço livre</span><span>🔍 Ampliar</span></div>
+        </div>
+        <div class="print-card" data-idx="1">
+          <img src="./img/print-2.png" alt="Print 2 — Painel completo com travessa horizontal, nó central em escudo, pendural e diagonais">
+          <div class="print-cap"><span><b>Print 2/4</b> · Travessa horizontal, escudo central e pendural</span><span>🔍 Ampliar</span></div>
+        </div>
+        <div class="print-card" data-idx="2">
+          <img src="./img/print-3.png" alt="Print 3 — Passagem livre sob a treliça e canto frontal direito com chapas de nó ortogonais">
+          <div class="print-cap"><span><b>Print 3/4</b> · Vão livre inferior + chapas de nó a 90°</span><span>🔍 Ampliar</span></div>
+        </div>
+        <div class="print-card" data-idx="3">
+          <img src="./img/print-4.png" alt="Print 4 — Close-up da luva trapezoidal com 3 linhas verticais de parafusos sobre o pedestal">
+          <div class="print-cap"><span><b>Print 4/4</b> · Close-up das 3 linhas de parafusos na luva</span><span>🔍 Ampliar</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="popup-footer">
+      <span style="font-size:12px;color:#94a3b8">Dica: depois de fechar, use as setas <b>← →</b> do teclado para percorrer os 8 slides 3D até o passeio a pé.</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn-start-walk" id="btn-popup-walk">🚶 Já Andar pela Obra</button>
+        <button type="button" class="btn-start-tour" id="btn-popup-tour">Começar Tour 3D Guiado ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LIGHTBOX DE ZOOM DOS PRINTS -->
+<div id="lightbox-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+  <div class="lb-box">
+    <button type="button" class="circle-close-btn" id="btn-fechar-lb" aria-label="Fechar ampliação">×</button>
+    <img id="lb-img" class="realce" src="./img/print-1.png" alt="Print ampliado">
+    <div class="lb-bar">
+      <button type="button" id="lb-prev" style="background:#1e293b;color:#fff;border-color:#475569">◀ Foto Anterior</button>
+      <span id="lb-caption">Print 1 / 4</span>
+      <button type="button" id="lb-next" style="background:#1e293b;color:#fff;border-color:#475569">Próxima Foto ▶</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js';
+
+const el = (id) => document.getElementById(id);
+const cenaEl = el('cena');
+const svgOverlay = el('overlay-svg');
+const calloutsLayer = el('callouts-layer');
+const hoverTip = el('hover-tip');
+
+// ==================== CATÁLOGO DE FICHAS TÉCNICAS (NBR 8800 / FUNDAÇÕES) ====================
+const CATALOGO_PECAS = {
+  pedestal: {
+    cod: 'INF-PED-01',
+    nome: 'Pedestal / Fuste Tronco-Piramidal de Concreto',
+    sub: 'Concreto armado fck ≥ 30 MPa · 4 degraus / 3 frisos de fôrma · h = 0,72 m acima do solo',
+    esforcos: 'Compressão/Tração axial (N) + Cortante (V) + Momento de Engastamento (M = V·e)',
+    elu: 'Flexo-compressão / Punção / Cone de arrancamento no concreto (ABNT NBR 6118 & NBR 6122)',
+    geometria: 'Topo 0,83 × 0,83 m · Base 1,12 × 1,12 m · Sapata enterrada 1,65 × 1,65 × 0,38 m',
+    motivo: 'Eleva toda a ligação metálica acima do manto de neve e da umidade do terreno (evitando corrosão acelerada), protege contra impactos na base e distribui o momento fletor do engaste para a sapata enterrada.'
+  },
+  stub: {
+    cod: 'LIG-STUB-02',
+    nome: 'Perfil de Espera Chumbado (Stub) + Chumbadores',
+    sub: 'Fuste interno ASTM A572 Gr.50 + Placa de ancoragem + 4 chumbadores Ø25 mm (prof. 860 mm)',
+    esforcos: 'Binário interno de engastamento: Tração (T ↑) de um lado e Compressão (C ↓) do lado oposto',
+    elu: 'Arrancamento por aderência/cone de concreto e tração na área efetiva da rosca (NBR 8800)',
+    geometria: 'Embutimento monolítico de 660 mm com conectores de cisalhamento (shear lugs)',
+    motivo: 'É a raiz invisível do engaste: sem o perfil de espera ou chumbadores profundos ancorados na massa do bloco, a luva metálica apenas tombaria sobre a superfície do concreto.'
+  },
+  luva: {
+    cod: 'LIG-LUVA-03',
+    nome: 'Luva / Sapata Metálica Irrigecida com Chapas Trapezoidais',
+    sub: '4 chapas trapezoidais ortogonais (t = 22 mm) + colar/diafragma horizontal de topo',
+    esforcos: 'Momento Fletor máximo na base (M_base) + Cortante horizontal (V) + Torção local',
+    elu: 'Escoamento por flexão e Flambagem Local de Chapa irrigecida (NBR 8800 · Seção celular)',
+    geometria: 'Altura 420 mm · Largura base 420 mm → topo 270 mm · Seção fechada em caixa',
+    motivo: 'Bloqueia a rotação do pé da coluna (θ_base = 0). Além de dar altura para alojar as 3 linhas de parafusos, fecha uma seção celular cuja rigidez à torção (J de Saint-Venant) é centenas de vezes maior que a de um perfil aberto.'
+  },
+  parafusos: {
+    cod: 'FIX-A325-04',
+    nome: '3 Linhas Verticais de Parafusos Estruturais ASTM A325',
+    sub: '2 colunas × 3 níveis por face (Ø 22 mm / 7/8" alta resistência, protendidos)',
+    esforcos: 'Cisalhamento duplo + Binário resistente ao momento fletor (braço vertical z = 260 mm)',
+    elu: 'Cisalhamento nos planos de corte + Pressão de contato (esmagamento) e rasgamento nos furos',
+    geometria: '3 cotas verticais espaçadas a cada 130 mm; arruelas temperadas ASTM F436',
+    motivo: 'Assinatura visual clássica de ligação ENGASTADA: uma rótula teria apenas 1 pino central ou parafusos numa única linha. Três níveis na vertical formam alavanca para impedir o giro.'
+  },
+  pescoco: {
+    cod: 'BAR-PESC-05',
+    nome: 'Pescoço Livre do Montante (Trecho Excêntrico e)',
+    sub: 'Segmento inferior do montante principal entre o topo da luva (+1,14 m) e o 1º nó (+1,72 m)',
+    esforcos: 'Flexo-compressão severa: Normal global da torre (N) + Momento local M = V · e',
+    elu: 'Interação Normal + Flexão em dupla curvatura e Flambagem por Flexo-Torção (NBR 8800 Item 5.5)',
+    geometria: 'Comprimento livre e ≈ 0,58 m · Perfil tubular/quadrado fechado 135 × 135 mm',
+    motivo: 'Nas fotos, um soldado se abriga entre os pedestais sob a 1ª travessa. Para deixar esse vão inferior livre (circulação e neve), as diagonais não descem até o pedestal — criando o braço e que exige base engastada!'
+  },
+  montante: {
+    cod: 'BAR-MONT-06',
+    nome: 'Montante Principal Inclinado (Coluna de Canto)',
+    sub: 'Perna tronco-piramidal contínua nos 4 cantos (inclinação ~6,5° em cada face)',
+    esforcos: 'Compressão máxima a sotavento / Tração máxima a barlavento (binário global do vento)',
+    elu: 'Flambagem global por flexão entre nós travados (KL/r) + Flexo-compressão local',
+    geometria: 'Base 3,50 × 3,50 m → Topo (+9,8 m) 1,45 × 1,45 m',
+    motivo: 'A inclinação tronco-piramidal alarga a base da torre (3,50 m), aumentando o braço de alavanca global para resistir ao tombamento com menor esforço axial nas fundações.'
+  },
+  gusset_canto: {
+    cod: 'LIG-GUS-07',
+    nome: 'Chapas de Nó Principais Ortogonais (Gusset Plates 90°)',
+    sub: 'Duas chapas octogonais chanfradas a 90° em cada canto (aço ASTM A572 Gr.50, t = 16 mm)',
+    esforcos: 'Transferência vetorial das forças axiais das diagonais e travessas para o montante',
+    elu: 'Escoamento na seção de Whitmore, cisalhamento em bloco e flambagem local da borda livre',
+    geometria: '420 × 560 mm com chanfros poligonais para eliminar cantos vivos concentradores de tensão',
+    motivo: 'Fazem os eixos baricêntricos da travessa horizontal, da diagonal principal e do montante convergirem num único ponto de trabalho, evitando momentos parasitas no nó.'
+  },
+  travessa: {
+    cod: 'BAR-TRAV-08',
+    nome: 'Travessa Horizontal Inferior (Banzo / Estai Rígido)',
+    sub: 'Cantoneiras duplas 2L 76 × 6,4 mm costas-a-costas abraçando as chapas de nó',
+    esforcos: 'Tração/Compressão axial de fechamento do quadro + Flexão própria/vento local',
+    elu: 'Flambagem Lateral com Torção (FLT) e Flambagem Fora do Plano — controlada pelo nó central!',
+    geometria: 'Vão total L = 3,26 m, subdividido em dois sub-vãos Lb = 1,63 m pelo escudo central',
+    motivo: 'Fecha o cintamento horizontal dos 4 montantes no 1º nível (+1,72 m). Sem o nó central, teria mais de 3,2 m destravados e sofreria alta esbeltez e FLT.'
+  },
+  escudo_flt: {
+    cod: 'LIG-FLT-09',
+    nome: 'Chapa de Nó Central em Escudo + Travamento Anti-FLT (Lb/2)',
+    sub: 'Gusset poligonal no meio do vão da travessa + Pendural vertical + Travamento fora do plano',
+    esforcos: 'Contenção nodal lateral e torcional no meio do vão (força de travamento ~2% da compressão)',
+    elu: 'Redução do comprimento destravado Lb → L/2 contra Flambagem Lateral com Torção (FLT - NBR 8800)',
+    geometria: 'Chapa simétrica 380 × 330 mm saliente abaixo da barra (idêntica aos prints 2, 3 e 4)',
+    motivo: 'O grande segredo da treliça da cena: ao travar o meio da travessa dentro e fora do plano, corta Lb pela metade e multiplica a carga crítica elástica / momento crítico Mcr de FLT em até 4×!'
+  },
+  diagonais: {
+    cod: 'BAR-DIAG-10',
+    nome: 'Pendural Secundário & Diagonais Subdivididas em K/V',
+    sub: 'Sistema de contraventamento vertical subdividido (cantoneiras L em aço patinável)',
+    esforcos: 'Absorvem 100% da força cortante horizontal dos módulos superiores por tração/compressão pura',
+    elu: 'Flambagem por flexo-torção em cantoneiras simples comprimidas (NBR 8800 Anexo E)',
+    geometria: 'Triangulação principal em V invertido + sub-diagonais partindo do escudo central',
+    motivo: 'Subdivide também o comprimento de flambagem das próprias diagonais e dos montantes, permitindo perfis leves e esbeltos mesmo sob vento extremo e gelo.'
+  },
+  plataforma: {
+    cod: 'SUP-PLAT-11',
+    nome: 'Plataforma Superior de Vigia, Guarda-Corpo & Escada',
+    sub: 'Piso em grelha metálica a +9,80 m + Guarda-corpo h = 1,10 m + Escada marinheiro',
+    esforcos: 'Sobrecarga de uso + Ação de arrasto do vento no topo da torre (gera o cortante V na base!)',
+    elu: 'Flexão local das vigas de piso e geração do momento global de tombamento da torre',
+    geometria: '2,10 × 2,10 m em balanço curto no topo do 3º módulo treliçado',
+    motivo: 'É a carga de vento atuando lá no alto (+10 m) que desce multiplicada pelas diagonais e chega ao 1º nó como força horizontal V, exigindo o engaste robusto nos 4 pedestais!'
+  }
+};
+
+// ==================== ROTEIRO DOS 8 SLIDES 3D ====================
+const SLIDES = [
+  {
+    id: 's1',
+    tag: 'ENQUADRAMENTO ORIGINAL DOS PRINTS',
+    titulo: 'Rotulada ou Engastada? (Vista da Cena)',
+    corpo: 'Reconstrução 3D exata do ângulo das 4 fotos. O veredito é <strong>BASE ENGASTADA</strong>: repare no vão livre abaixo da 1ª barra horizontal e nas luvas altas aparafusadas sobre os pedestais.',
+    cam: [1.85, 2.25, 6.90],
+    alvo: [0.05, 1.65, 0.55],
+    raiox: false, comp: false, flt: false, walk: false,
+    chamadas: [
+      { id: 'montante', tit: 'Montante Inclinado', sub: 'Perna principal de canto', pos: [-1.52, 2.35, 1.52], cor: '#38bdf8' },
+      { id: 'escudo_flt', tit: 'Chapa Central (Lb/2)', sub: 'Trava o meio do vão contra FLT', pos: [0.0, 1.66, 1.63], cor: '#f472b6' },
+      { id: 'pescoco', tit: 'Pescoço Livre (e)', sub: 'Sem diagonal até o pedestal!', pos: [1.68, 1.40, 1.68], cor: '#fb923c' },
+      { id: 'luva', tit: 'Luva de Engaste', sub: 'Chapas trapezoidais + 3 linhas paraf.', pos: [1.75, 0.94, 1.88], cor: '#f59e0b' },
+      { id: 'pedestal', tit: 'Pedestal / Fuste', sub: 'Concreto com 3 frisos horizontais', pos: [1.75, 0.38, 2.15], cor: '#94a3b8' }
+    ]
+  },
+  {
+    id: 's2',
+    tag: 'INFRAESTRUTURA & PROTEÇÃO',
+    titulo: 'O Pedestal / Fuste Tronco-Piramidal de Concreto',
+    corpo: 'Cada perna apoia-se num <strong>pedestal (ou fuste) tronco-piramidal</strong> com 3 ressaltos horizontais de fôrma. Ele afasta o aço da neve/umidade (evitando corrosão) e leva <strong>N, V e M</strong> à sapata enterrada.',
+    cam: [3.15, 1.25, 3.85],
+    alvo: [1.72, 0.45, 1.72],
+    raiox: false, comp: false, flt: false, walk: false,
+    focoGrupo: 'pedestal',
+    chamadas: [
+      { id: 'pedestal', tit: 'Pedestal Tronco-Piramidal', sub: 'h = 0,72 m acima do terreno nevado', pos: [1.75, 0.45, 2.18], cor: '#94a3b8' },
+      { id: 'luva', tit: 'Cota Protegida da Neve', sub: 'Evita pilha galvânica/umidade no pé', pos: [1.75, 0.74, 1.96], cor: '#38bdf8' }
+    ]
+  },
+  {
+    id: 's3',
+    tag: 'COMO IDENTIFICAR NO OLHO',
+    titulo: 'Luva Trapezoidal Irrigecida & 3 Linhas de Parafusos',
+    corpo: 'Uma base rotulada teria um pino ou 2 parafusos centrais sem nervuras altas. Aqui temos <strong>4 chapas trapezoidais + colar superior</strong> (caixa fechada anti-torção) e <strong>3 níveis verticais de parafusos</strong> formando braço de alavanca!',
+    cam: [2.72, 1.32, 3.12],
+    alvo: [1.75, 0.96, 1.75],
+    raiox: false, comp: false, flt: false, walk: false,
+    focoGrupo: 'luva',
+    chamadas: [
+      { id: 'luva', tit: 'Colar + 4 Nervuras Trapezoidais', sub: 'Caixa fechada: altíssima rigidez J', pos: [1.89, 1.14, 1.75], cor: '#f59e0b' },
+      { id: 'parafusos', tit: '3 Níveis Verticais de Parafusos', sub: 'Alavanca z = 260 mm trava o giro θ = 0', pos: [1.68, 0.95, 1.88], cor: '#38bdf8' }
+    ]
+  },
+  {
+    id: 's4',
+    tag: 'RAIO-X INTERNO DA LIGAÇÃO',
+    titulo: 'Espera Chumbada (Stub) & Binário Resistente (T ↔ C)',
+    corpo: 'Deixando o concreto translúcido: a força horizontal <strong>V</strong> no 1º nó gera o momento <strong>M = V·e</strong>. O <strong>stub chumbado</strong> e os chumbadores respondem com <strong>Tração (T↑)</strong> de um lado e <strong>Compressão (C↓)</strong> do outro.',
+    cam: [3.20, 1.45, 3.65],
+    alvo: [1.75, 0.82, 1.75],
+    raiox: true, comp: false, flt: false, walk: false,
+    focoGrupo: 'stub',
+    chamadas: [
+      { id: 'pescoco', tit: 'Cortante Horizontal V', sub: 'Chega elevado na cota +1,72 m', pos: [1.35, 1.72, 1.85], cor: '#ef4444' },
+      { id: 'luva', tit: 'Momento M = V · e', sub: 'Absorvido pelo engaste (θ_base = 0)', pos: [1.75, 1.24, 2.04], cor: '#facc15' },
+      { id: 'stub', tit: 'Espera (Stub) + Chumbadores', sub: 'Binário interno T↑ (azul) e C↓ (laranja)', pos: [1.75, 0.28, 1.75], cor: '#10b981' }
+    ]
+  },
+  {
+    id: 's5',
+    tag: 'O MOTIVO DO PROJETO SER ASSIM',
+    titulo: 'O "Pescoço Livre" (e) & as Chapas de Nó Ortogonais',
+    corpo: 'Nos prints, soldados passam embaixo da torre! Para manter esse <strong>vão livre inferior</strong> (circulação + neve), as diagonais começam altas nas <strong>chapas de nó octogonais (gussets)</strong> — obrigando a base a ser engastada.',
+    cam: [2.95, 2.05, 3.75],
+    alvo: [1.55, 1.62, 1.55],
+    raiox: false, comp: false, flt: false, walk: false,
+    focoGrupo: 'gusset_canto',
+    chamadas: [
+      { id: 'gusset_canto', tit: 'Chapas de Nó a 90° (Gussets)', sub: 'Unem travessas e diagonais das 2 faces', pos: [1.46, 1.75, 1.63], cor: '#fbbf24' },
+      { id: 'pescoco', tit: 'Pescoço Livre (e ≈ 0,58 m)', sub: 'Trabalha como coluna de pórtico rígido', pos: [1.68, 1.42, 1.68], cor: '#fb923c' },
+      { id: 'travessa', tit: 'Passagem Livre Inferior', sub: 'Altura livre ~1,65 m entre pedestais', pos: [0.65, 1.68, 1.63], cor: '#a78bfa' }
+    ]
+  },
+  {
+    id: 's6',
+    tag: 'SIMULAÇÃO DINÂMICA 3D AO VIVO',
+    titulo: 'Comparativo: Base Engastada (Real) vs. Se Fosse Rotulada',
+    corpo: 'Observe o laboratório animado ao lado sob a mesma carga horizontal <strong>V</strong>: a <strong>Engastada (verde)</strong> flete em dupla curvatura com deslocamento mínimo; a <strong>Rotulada (laranja, pino)</strong> gira na base e desloca <strong>~4× mais</strong>!',
+    cam: [-5.60, 2.05, 5.40],
+    alvo: [-5.60, 1.35, 0.0],
+    raiox: false, comp: true, flt: false, walk: false,
+    chamadas: [
+      { id: 'luva', tit: 'Engastada (Real): θ_base = 0°', sub: 'Momento divide-se (V·e/2); deslocamento 4× menor', pos: [-6.85, 1.55, 0.0], cor: '#4ade80' },
+      { id: 'pescoco', tit: 'Rotulada (Pino): θ_base ≠ 0°', sub: 'Efeito "perna de pau": 100% de V·e estoura no nó!', pos: [-4.15, 1.80, 0.0], cor: '#fb923c' }
+    ]
+  },
+  {
+    id: 's7',
+    tag: 'ABNT NBR 8800 · ESTABILIDADE 3D',
+    titulo: 'Reconstrução 3D da FLT & o Nó Central (Lb → L/2)',
+    corpo: 'Na <strong>FLT (Flambagem Lateral com Torção)</strong>, a mesa comprimida (vermelho) foge de lado (<strong>Δu</strong>) enquanto a tracionada (azul) resiste reta — forçando o perfil a <strong>torcer (φ)</strong>. O escudo central + pendural cortam <strong>Lb ao meio</strong> (Mcr até 4× maior)!',
+    cam: [2.20, 2.45, 6.65],
+    alvo: [1.95, 1.55, 1.25],
+    raiox: false, comp: false, flt: true, walk: false,
+    focoGrupo: 'escudo_flt',
+    chamadas: [
+      { id: 'escudo_flt', tit: 'Nó em Escudo na Torre (Lb/2)', sub: 'Trava deslocamento lateral e torção no meio do vão', pos: [0.0, 1.66, 1.63], cor: '#22c55e' },
+      { id: 'travessa', tit: 'FLT 3D Sem Travamento (Lb longo)', sub: 'Mesa comprimida (vermelho) flamba + seção torce (φ)', pos: [3.85, 1.85, 1.35], cor: '#ef4444' }
+    ]
+  },
+  {
+    id: 's8',
+    tag: 'PASSEIO INTERATIVO 1ª / 3ª PESSOA',
+    titulo: 'Andar pela Obra (Passe por Baixo da Torre!)',
+    corpo: 'Modo caminhada estilo Minecraft ativado! Use <strong>WASD / Setas</strong> para passar por baixo da travessa entre os pedestais, pule em cima do bloco de concreto com <strong>Espaço</strong> ou dê <strong>Espaço×2</strong> para voar até o topo!',
+    cam: [0.0, 2.2, 6.2],
+    alvo: [0.0, 1.6, 0.0],
+    raiox: false, comp: false, flt: false, walk: true,
+    chamadas: []
+  }
+];
+
+// ==================== CENA THREE.JS ====================
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1.5, 2));
+renderer.setSize(cenaEl.clientWidth || window.innerWidth, cenaEl.clientHeight || window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+cenaEl.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0d1526, 0.022);
+
+const cam = new THREE.PerspectiveCamera(42, (cenaEl.clientWidth || 1) / (cenaEl.clientHeight || 1), 0.08, 160);
+const ctl = new OrbitControls(cam, renderer.domElement);
+ctl.enableDamping = true;
+ctl.dampingFactor = 0.08;
+ctl.screenSpacePanning = true;
+ctl.maxDistance = 42;
+ctl.minDistance = 0.45;
+
+// Iluminação dramática de inverno + estúdio técnico
+scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.35));
+const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.85);
+dirLight.position.set(9, 16, 11);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.camera.left = -12;
+dirLight.shadow.camera.right = 12;
+dirLight.shadow.camera.top = 14;
+dirLight.shadow.camera.bottom = -4;
+scene.add(dirLight);
+
+const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.1);
+rimLight.position.set(-10, 8, -9);
+scene.add(rimLight);
+
+// Materiais
+const matConcrete = new THREE.MeshStandardMaterial({ color: 0x9aa5b1, roughness: 0.85, metalness: 0.05 });
+const matConcreteXray = new THREE.MeshPhysicalMaterial({
+  color: 0x94a3b8, roughness: 0.35, transparent: true, opacity: 0.28, depthWrite: false
+});
+const matSnowCap = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.72, metalness: 0.02 });
+const matSteelLeg = new THREE.MeshStandardMaterial({ color: 0x4a3d36, roughness: 0.50, metalness: 0.68 });
+const matSteelBrace = new THREE.MeshStandardMaterial({ color: 0x5c4b42, roughness: 0.52, metalness: 0.64 });
+const matBoot = new THREE.MeshStandardMaterial({ color: 0x85583f, roughness: 0.44, metalness: 0.66 });
+const matGusset = new THREE.MeshStandardMaterial({ color: 0x695042, roughness: 0.47, metalness: 0.66 });
+const matShield = new THREE.MeshStandardMaterial({ color: 0x7c5844, roughness: 0.43, metalness: 0.68 });
+const matStub = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.35, metalness: 0.58 });
+const matBolt = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.24, metalness: 0.90 });
+const matDeck = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.55, metalness: 0.62 });
+const matEdge = new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.26 });
+
+// Grupos de camadas e raycasting
+const layers = {
+  pedestal: new THREE.Group(),
+  stubXray: new THREE.Group(),
+  luva: new THREE.Group(),
+  paraf: new THREE.Group(),
+  montantes: new THREE.Group(),
+  trelica: new THREE.Group(),
+  topo: new THREE.Group(),
+  neve: new THREE.Group(),
+  demoComp: new THREE.Group(),
+  demoFLT: new THREE.Group()
+};
+Object.values(layers).forEach(g => scene.add(g));
+layers.stubXray.visible = false;
+layers.demoComp.visible = false;
+layers.demoFLT.visible = false;
+
+const pickables = [];
+const concretePedestalMeshes = [];
+
+function tagMesh(mesh, catKey, labelExtra) {
+  mesh.userData.catKey = catKey;
+  if (labelExtra) mesh.userData.labelExtra = labelExtra;
+  pickables.push(mesh);
+  return mesh;
+}
+
+function addEdges(mesh) {
+  const e = new THREE.EdgesGeometry(mesh.geometry, 24);
+  const line = new THREE.LineSegments(e, matEdge);
+  line.raycast = () => {};
+  mesh.add(line);
+  return mesh;
+}
+
+function beamBetween(p1, p2, w, d, mat, catKey, isAngle = false, extra = '') {
+  const dir = new THREE.Vector3().subVectors(p2, p1);
+  const len = dir.length();
+  const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+  const g = new THREE.Group();
+  if (!isAngle) {
+    const m = addEdges(new THREE.Mesh(new THREE.BoxGeometry(w, len, d), mat));
+    m.castShadow = true; m.receiveShadow = true;
+    tagMesh(m, catKey, extra);
+    g.add(m);
+  } else {
+    const t = Math.max(w * 0.17, 0.012);
+    const f1 = addEdges(new THREE.Mesh(new THREE.BoxGeometry(w, len, t), mat));
+    f1.position.set(0, 0, -d / 2 + t / 2);
+    const f2 = addEdges(new THREE.Mesh(new THREE.BoxGeometry(t, len, d - t), mat));
+    f2.position.set(-w / 2 + t / 2, 0, t / 2);
+    f1.castShadow = f2.castShadow = true;
+    tagMesh(f1, catKey, extra);
+    tagMesh(f2, catKey, extra);
+    g.add(f1, f2);
+  }
+  g.position.copy(mid);
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return g;
+}
+
+function makeArrow3D(origin, dir, length, hex) {
+  const g = new THREE.Group();
+  const norm = dir.clone().normalize();
+  const sLen = Math.max(length * 0.72, length - 0.17);
+  const hLen = length - sLen;
+  const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.38, roughness: 0.3 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, sLen, 14), mat);
+  shaft.position.y = sLen / 2;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.072, hLen, 18), mat);
+  head.position.y = sLen + hLen / 2;
+  shaft.raycast = head.raycast = () => {};
+  g.add(shaft, head);
+  g.position.copy(origin);
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), norm);
+  return g;
+}
+
+function makeMomentArc3D(center, radius, a0, a1, hex, axis = 'z') {
+  const g = new THREE.Group();
+  const curve = new THREE.EllipseCurve(0, 0, radius, radius, a0, a1, false, 0);
+  const pts = curve.getPoints(32).map(p => new THREE.Vector3(p.x, p.y, 0));
+  const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.42, roughness: 0.25 });
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.023, 10, false), mat);
+  const last = pts[pts.length - 1], prev = pts[pts.length - 2];
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.16, 14), mat);
+  cone.position.copy(last);
+  cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().subVectors(last, prev).normalize());
+  tube.raycast = cone.raycast = () => {};
+  g.add(tube, cone);
+  g.position.copy(center);
+  if (axis === 'x') g.rotation.y = Math.PI / 2;
+  return g;
+}
+
+// ==================== AMBIENTE NEVADO & FLORESTA DE SOKOVIA ====================
+(function buildEnvironment() {
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 60),
+    new THREE.MeshStandardMaterial({ color: 0x172236, roughness: 0.92, metalness: 0.04 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  ground.raycast = () => {};
+  scene.add(ground);
+
+  const grid = new THREE.GridHelper(32, 32, 0x334155, 0x1e293b);
+  grid.position.y = 0.005;
+  grid.raycast = () => {};
+  scene.add(grid);
+
+  // Manchas de neve suave no chão e pinheiros nevados ao redor da clareira
+  const snowPatchMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.88, transparent: true, opacity: 0.16 });
+  for (let i = 0; i < 18; i++) {
+    const ang = (i / 18) * Math.PI * 2;
+    const rad = 11.5 + (i % 3) * 3.2;
+    const tx = Math.cos(ang) * rad, tz = Math.sin(ang) * rad;
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.6, 7), new THREE.MeshStandardMaterial({ color: 0x3b2f2f, roughness: 0.9 }));
+    trunk.position.y = 0.8;
+    tree.add(trunk);
+    const pineMat = new THREE.MeshStandardMaterial({ color: 0x1e3a3a, roughness: 0.85 });
+    [[1.4, 2.6, 2.0], [1.05, 2.2, 3.3], [0.7, 1.8, 4.5]].forEach(([r, h, y]) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), pineMat);
+      cone.position.y = y;
+      tree.add(cone);
+    });
+    tree.position.set(tx, 0, tz);
+    tree.traverse(o => { o.raycast = () => {}; });
+    layers.neve.add(tree);
+  }
+
+  const patch = new THREE.Mesh(new THREE.CircleGeometry(7.5, 32), snowPatchMat);
+  patch.rotation.x = -Math.PI / 2;
+  patch.position.y = 0.008;
+  patch.raycast = () => {};
+  layers.neve.add(patch);
+})();
+
+// ==================== CONSTRUÇÃO COMPLETA DA TORRE DE 4 PÉS (3 MÓDULOS + TOPO) ====================
+const halfBase = 1.75;   // 3,50 m entre eixos dos pedestais
+const yPedTop = 0.72;
+const levels = [1.72, 3.95, 6.65, 9.55]; // 4 níveis de travessas até a plataforma (+9,80 m)
+const slope = 0.114;
+
+function legAt(sx, sz, y) {
+  const dy = Math.max(0, y - yPedTop);
+  const h = Math.max(0.68, halfBase - slope * dy);
+  return new THREE.Vector3(sx * h, y, sz * h);
+}
+
+const corners = [
+  [-1, 1],  // 0: Frontal-Esquerdo
+  [1, 1],   // 1: Frontal-Direito (1º plano nos prints!)
+  [1, -1],  // 2: Traseiro-Direito
+  [-1, -1]  // 3: Traseiro-Esquerdo
+];
+
+function buildPedestalAndBoot(sx, sz, cornerIdx) {
+  const cx = sx * halfBase, cz = sz * halfBase;
+  const tiers = [
+    { y0: 0.00, y1: 0.18, w0: 1.12, w1: 1.05 },
+    { y0: 0.18, y1: 0.36, w0: 1.08, w1: 0.99 },
+    { y0: 0.36, y1: 0.54, w0: 1.02, w1: 0.92 },
+    { y0: 0.54, y1: 0.72, w0: 0.95, w1: 0.83 }
+  ];
+
+  tiers.forEach(t => {
+    const h = t.y1 - t.y0;
+    const geo = new THREE.CylinderGeometry(t.w1 / Math.SQRT2, t.w0 / Math.SQRT2, h, 4, 1);
+    geo.rotateY(Math.PI / 4);
+    const m = addEdges(new THREE.Mesh(geo, matConcrete));
+    m.position.set(cx, t.y0 + h / 2, cz);
+    m.castShadow = true; m.receiveShadow = true;
+    tagMesh(m, 'pedestal', `Pedestal #${cornerIdx + 1}`);
+    concretePedestalMeshes.push(m);
+    layers.pedestal.add(m);
+
+    const snow = new THREE.Mesh(new THREE.BoxGeometry(t.w1 * 0.97, 0.016, t.w1 * 0.97), matSnowCap);
+    snow.position.set(cx, t.y1 + 0.005, cz);
+    snow.raycast = () => {};
+    layers.neve.add(snow);
+  });
+
+  // Sapata enterrada
+  const foot = addEdges(new THREE.Mesh(
+    new THREE.BoxGeometry(1.65, 0.36, 1.65),
+    new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9, transparent: true, opacity: 0.38 })
+  ));
+  foot.position.set(cx, -0.18, cz);
+  tagMesh(foot, 'pedestal', `Sapata Isolada #${cornerIdx + 1}`);
+  layers.pedestal.add(foot);
+
+  // Espera Chumbada (Stub) + Chumbadores internos (visíveis em Raio-X)
+  const stubG = new THREE.Group();
+  stubG.position.set(cx, 0, cz);
+  const stubBar = addEdges(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.66, 0.14), matStub));
+  stubBar.position.y = 0.41;
+  tagMesh(stubBar, 'stub', `Stub Chumbado #${cornerIdx + 1}`);
+  const ancPlate = addEdges(new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.03, 0.45), matStub));
+  ancPlate.position.y = 0.09;
+  tagMesh(ancPlate, 'stub', 'Placa de Ancoragem Interna');
+  stubG.add(stubBar, ancPlate);
+
+  [[-0.16, -0.16], [0.16, -0.16], [-0.16, 0.16], [0.16, 0.16]].forEach(([ax, az]) => {
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.84, 10), matBolt);
+    rod.position.set(ax, 0.33, az);
+    tagMesh(rod, 'stub', 'Chumbador Profundo Ø25 mm');
+    stubG.add(rod);
+  });
+
+  if (cornerIdx === 1) {
+    // Vetores didáticos no pedestal frontal-direito durante Raio-X
+    stubG.add(makeArrow3D(new THREE.Vector3(-0.78, 1.72, 0.16), new THREE.Vector3(1, 0, 0), 0.58, 0xef4444));
+    stubG.add(makeMomentArc3D(new THREE.Vector3(0, 0.96, 0.31), 0.31, 0.22, Math.PI * 1.15, 0xfacc15, 'z'));
+    stubG.add(makeArrow3D(new THREE.Vector3(-0.16, 0.14, 0.16), new THREE.Vector3(0, 1, 0), 0.42, 0x38bdf8));
+    stubG.add(makeArrow3D(new THREE.Vector3(0.16, 0.56, 0.16), new THREE.Vector3(0, -1, 0), 0.42, 0xf97316));
+  }
+  layers.stubXray.add(stubG);
+
+  // Luva / Sapata Trapezoidal Irrigecida
+  const bootBase = addEdges(new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.026, 0.44), matBoot));
+  bootBase.position.set(cx, 0.733, cz);
+  tagMesh(bootBase, 'luva', `Chapa de Base #${cornerIdx + 1}`);
+  layers.luva.add(bootBase);
+
+  const hBoot = 0.42, wBot = 0.21, wTop = 0.135;
+  const sh = new THREE.Shape();
+  sh.moveTo(-wBot, 0); sh.lineTo(wBot, 0); sh.lineTo(wBot, hBoot * 0.52);
+  sh.lineTo(wTop, hBoot); sh.lineTo(-wTop, hBoot); sh.lineTo(-wBot, hBoot * 0.52);
+  sh.closePath();
+  const sideGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: false });
+  sideGeo.translate(0, 0, -0.011);
+
+  [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(rot => {
+    const faceG = new THREE.Group();
+    faceG.position.set(cx, 0, cz);
+    faceG.rotation.y = rot;
+    const wall = addEdges(new THREE.Mesh(sideGeo, matBoot));
+    wall.position.set(0, 0.74, 0.115);
+    wall.castShadow = true;
+    tagMesh(wall, 'luva', 'Chapa Trapezoidal de Engaste');
+    faceG.add(wall);
+    layers.luva.add(faceG);
+
+    const boltG = new THREE.Group();
+    boltG.position.set(cx, 0, cz);
+    boltG.rotation.y = rot;
+    [-0.068, 0.068].forEach(bx => {
+      [0.815, 0.945, 1.075].forEach(by => {
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.038, 6), matBolt);
+        bolt.rotation.x = Math.PI / 2;
+        bolt.position.set(bx, by, 0.130);
+        tagMesh(bolt, 'parafusos', 'Parafuso Sextavado ASTM A325');
+        boltG.add(bolt);
+      });
+    });
+    layers.paraf.add(boltG);
+  });
+
+  const cap = addEdges(new THREE.Mesh(new THREE.BoxGeometry(0.285, 0.022, 0.285), matBoot));
+  cap.position.set(cx, 0.74 + hBoot, cz);
+  tagMesh(cap, 'luva', 'Colar / Diafragma Superior');
+  layers.luva.add(cap);
+}
+
+function makeCornerGussetMesh(dirSignX = 1) {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.23);
+  s.lineTo(0.29 * dirSignX, -0.23);
+  s.lineTo(0.40 * dirSignX, -0.07);
+  s.lineTo(0.40 * dirSignX, 0.17);
+  s.lineTo(0.23 * dirSignX, 0.30);
+  s.lineTo(0, 0.30);
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.016, bevelEnabled: false });
+  geo.translate(0, 0, -0.008);
+  const m = addEdges(new THREE.Mesh(geo, matGusset));
+  m.castShadow = true;
+  tagMesh(m, 'gusset_canto', 'Chapa de Nó Principal (Gusset)');
+  return m;
+}
+
+function makeShieldGussetMesh() {
+  const s = new THREE.Shape();
+  s.moveTo(-0.15, 0.15); s.lineTo(0.15, 0.15); s.lineTo(0.18, 0.0);
+  s.lineTo(0.10, -0.16); s.lineTo(-0.10, -0.16); s.lineTo(-0.18, 0.0);
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.016, bevelEnabled: false });
+  geo.translate(0, 0, -0.008);
+  const m = addEdges(new THREE.Mesh(geo, matShield));
+  tagMesh(m, 'escudo_flt', 'Chapa Central em Escudo (Anti-FLT)');
+  return m;
+}
+
+// Montar os 4 cantos e pernas
+corners.forEach(([sx, sz], idx) => {
+  buildPedestalAndBoot(sx, sz, idx);
+  // Pescoço livre separado do restante do montante para permitir clique dedicado!
+  const p0 = legAt(sx, sz, yPedTop);
+  const pNeckTop = legAt(sx, sz, levels[0]);
+  const pTop = legAt(sx, sz, 9.85);
+  layers.montantes.add(beamBetween(p0, pNeckTop, 0.135, 0.135, matSteelLeg, 'pescoco', false, `Pescoço Livre #${idx + 1}`));
+  layers.montantes.add(beamBetween(pNeckTop, pTop, 0.132, 0.132, matSteelLeg, 'montante', false, `Montante Principal #${idx + 1}`));
+});
+
+// Montar os 3 módulos treliçados nas 4 faces
+const faces = [[0, 1], [1, 2], [2, 3], [3, 0]];
+for (let tier = 0; tier < 3; tier++) {
+  const yA = levels[tier], yB = levels[tier + 1];
+  const scaleG = tier === 0 ? 1.0 : tier === 1 ? 0.82 : 0.68;
+
+  faces.forEach(([cA, cB]) => {
+    const [sxA, szA] = corners[cA], [sxB, szB] = corners[cB];
+    const pA1 = legAt(sxA, szA, yA), pB1 = legAt(sxB, szB, yA);
+    const pA2 = legAt(sxA, szA, yB), pB2 = legAt(sxB, szB, yB);
+    const mid1 = new THREE.Vector3().addVectors(pA1, pB1).multiplyScalar(0.5);
+    const mid2 = new THREE.Vector3().addVectors(pA2, pB2).multiplyScalar(0.5);
+
+    // Travessa horizontal
+    layers.trelica.add(beamBetween(pA1, pB1, 0.066 * scaleG, 0.066 * scaleG, matSteelBrace, 'travessa', true));
+    if (tier === 0) {
+      layers.trelica.add(beamBetween(
+        pA1.clone().add(new THREE.Vector3(0, -0.10, 0)),
+        pB1.clone().add(new THREE.Vector3(0, -0.10, 0)),
+        0.042, 0.042, matSteelBrace, 'travessa', true
+      ));
+    }
+
+    // Pendural central + diagonais K/V
+    layers.trelica.add(beamBetween(mid1, mid2, 0.054 * scaleG, 0.054 * scaleG, matSteelBrace, 'diagonais', true, 'Pendural Central'));
+    layers.trelica.add(beamBetween(pA1, mid2, 0.060 * scaleG, 0.060 * scaleG, matSteelBrace, 'diagonais', true, 'Diagonal Principal'));
+    layers.trelica.add(beamBetween(pB1, mid2, 0.060 * scaleG, 0.060 * scaleG, matSteelBrace, 'diagonais', true, 'Diagonal Principal'));
+
+    const pAmid = new THREE.Vector3().lerpVectors(pA1, pA2, 0.84);
+    const pBmid = new THREE.Vector3().lerpVectors(pB1, pB2, 0.84);
+    layers.trelica.add(beamBetween(mid1, pAmid, 0.046 * scaleG, 0.046 * scaleG, matSteelBrace, 'diagonais', true, 'Sub-diagonal de Travamento'));
+    layers.trelica.add(beamBetween(mid1, pBmid, 0.046 * scaleG, 0.046 * scaleG, matSteelBrace, 'diagonais', true, 'Sub-diagonal de Travamento'));
+
+    // Orientação do plano da face para chapas de nó
+    const fDir = new THREE.Vector3().subVectors(pB1, pA1).normalize();
+    const fUp = new THREE.Vector3().subVectors(mid2, mid1).normalize();
+    const fNorm = new THREE.Vector3().crossVectors(fDir, fUp).normalize();
+    const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(fDir, fUp, fNorm));
+
+    const gL = makeCornerGussetMesh(1);
+    gL.scale.setScalar(scaleG); gL.position.copy(pA1); gL.quaternion.copy(quat);
+    const gR = makeCornerGussetMesh(-1);
+    gR.scale.setScalar(scaleG); gR.position.copy(pB1); gR.quaternion.copy(quat);
+    const gM = makeShieldGussetMesh();
+    gM.scale.setScalar(scaleG); gM.position.copy(mid1).add(new THREE.Vector3(0, -0.04 * scaleG, 0)); gM.quaternion.copy(quat);
+    layers.trelica.add(gL, gR, gM);
+  });
+
+  // Diafragma horizontal interno (trava fora do plano os nós centrais!)
+  const mF = new THREE.Vector3().addVectors(legAt(-1, 1, yA), legAt(1, 1, yA)).multiplyScalar(0.5);
+  const mBk = new THREE.Vector3().addVectors(legAt(-1, -1, yA), legAt(1, -1, yA)).multiplyScalar(0.5);
+  const mL = new THREE.Vector3().addVectors(legAt(-1, -1, yA), legAt(-1, 1, yA)).multiplyScalar(0.5);
+  const mR = new THREE.Vector3().addVectors(legAt(1, -1, yA), legAt(1, 1, yA)).multiplyScalar(0.5);
+  layers.trelica.add(beamBetween(mF, mBk, 0.044, 0.044, matSteelBrace, 'escudo_flt', true, 'Travamento Horizontal Fora do Plano'));
+  layers.trelica.add(beamBetween(mL, mR, 0.044, 0.044, matSteelBrace, 'escudo_flt', true, 'Travamento Horizontal Fora do Plano'));
+}
+
+// Plataforma superior de vigia (+9,80 m) + Guarda-corpo + Escada marinheiro
+(function buildWatchtowerTop() {
+  const yDeck = 9.80;
+  const deck = addEdges(new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.12, 2.25), matDeck));
+  deck.position.y = yDeck;
+  tagMesh(deck, 'plataforma', 'Piso da Plataforma de Vigia (+9,80 m)');
+  layers.topo.add(deck);
+
+  const postCoords = [[-1.06, -1.06], [1.06, -1.06], [1.06, 1.06], [-1.06, 1.06]];
+  postCoords.forEach(([px, pz], i) => {
+    const pBot = new THREE.Vector3(px, yDeck + 0.06, pz);
+    const pTop = new THREE.Vector3(px, yDeck + 1.15, pz);
+    layers.topo.add(beamBetween(pBot, pTop, 0.055, 0.055, matDeck, 'plataforma'));
+    const [nx, nz] = postCoords[(i + 1) % 4];
+    layers.topo.add(beamBetween(new THREE.Vector3(px, yDeck + 1.12, pz), new THREE.Vector3(nx, yDeck + 1.12, nz), 0.045, 0.045, matDeck, 'plataforma'));
+    layers.topo.add(beamBetween(new THREE.Vector3(px, yDeck + 0.60, pz), new THREE.Vector3(nx, yDeck + 0.60, nz), 0.035, 0.035, matDeck, 'plataforma'));
+  });
+
+  // Escada marinheiro na face esquerda
+  const ladL1 = new THREE.Vector3(-1.72, 0.75, -0.22), ladT1 = new THREE.Vector3(-0.92, yDeck + 0.8, -0.22);
+  const ladL2 = new THREE.Vector3(-1.72, 0.75, 0.22),  ladT2 = new THREE.Vector3(-0.92, yDeck + 0.8, 0.22);
+  layers.topo.add(beamBetween(ladL1, ladT1, 0.036, 0.036, matDeck, 'plataforma', false, 'Escada Marinheiro'));
+  layers.topo.add(beamBetween(ladL2, ladT2, 0.036, 0.036, matDeck, 'plataforma', false, 'Escada Marinheiro'));
+  for (let s = 0.04; s <= 0.96; s += 0.045) {
+    const r1 = new THREE.Vector3().lerpVectors(ladL1, ladT1, s);
+    const r2 = new THREE.Vector3().lerpVectors(ladL2, ladT2, s);
+    layers.topo.add(beamBetween(r1, r2, 0.024, 0.024, matBolt, 'plataforma', false, 'Degrau da Escada'));
+  }
+})();
+
+// ==================== LABORATÓRIO 1: COMPARATIVO DINÂMICO ENGASTADA vs ROTULADA (x = -5.6) ====================
+let updateCompAnim = () => {};
+(function buildDynamicComparison() {
+  const root = layers.demoComp;
+  root.position.set(-5.60, 0, 0);
+
+  const matFix = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.35, metalness: 0.55 });
+  const matPin = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35, metalness: 0.55 });
+
+  function miniPed(x) {
+    const g = new THREE.Group();
+    g.position.x = x;
+    const ped = addEdges(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.54, 0.72, 4), matConcrete));
+    ped.rotation.y = Math.PI / 4;
+    ped.position.y = 0.36;
+    g.add(ped);
+    const ghost = new THREE.Mesh(
+      new THREE.BoxGeometry(0.10, 1.95, 0.10),
+      new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true, transparent: true, opacity: 0.22 })
+    );
+    ghost.position.y = 1.72;
+    g.add(ghost);
+    return g;
+  }
+
+  // Esquerda: Engastada
+  const gF = miniPed(-1.35);
+  const bootF = addEdges(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.40, 0.32), matBoot));
+  bootF.position.y = 0.92;
+  gF.add(bootF);
+  gF.add(makeArrow3D(new THREE.Vector3(-0.62, 1.78, 0), new THREE.Vector3(1, 0, 0), 0.52, 0xef4444));
+  gF.add(makeMomentArc3D(new THREE.Vector3(0, 0.95, 0.24), 0.22, 0.2, Math.PI * 1.15, 0x4ade80, 'z'));
+  root.add(gF);
+
+  // Direita: Rotulada (Pino)
+  const gP = miniPed(1.35);
+  const pinCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 18), matBolt);
+  pinCyl.rotation.x = Math.PI / 2;
+  pinCyl.position.y = 0.80;
+  gP.add(pinCyl);
+  gP.add(makeArrow3D(new THREE.Vector3(-0.45, 1.78, 0), new THREE.Vector3(1, 0, 0), 0.52, 0xef4444));
+  root.add(gP);
+
+  const NSEG = 16;
+  const segsF = [], segsP = [];
+  for (let i = 0; i < NSEG; i++) {
+    const sf = addEdges(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.11), matFix));
+    const sp = addEdges(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.11), matPin));
+    gF.add(sf); gP.add(sp);
+    segsF.push(sf); segsP.push(sp);
+  }
+
+  updateCompAnim = (tSec) => {
+    const wave = 0.55 + 0.45 * Math.sin(tSec * 2.4); // Oscila entre 0.1 e 1.0 mostrando a flexão viva!
+    const curveF = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.74, 0),
+      new THREE.Vector3(0, 1.12, 0),
+      new THREE.Vector3(0.045 * wave, 1.45, 0),
+      new THREE.Vector3(0.10 * wave, 1.80, 0),
+      new THREE.Vector3(0.12 * wave, 2.55, 0)
+    ]);
+    const curveP = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.80, 0),
+      new THREE.Vector3(0.21 * wave, 1.30, 0),
+      new THREE.Vector3(0.41 * wave, 1.80, 0),
+      new THREE.Vector3(0.50 * wave, 2.55, 0)
+    ]);
+    for (let i = 0; i < NSEG; i++) {
+      const p0f = curveF.getPoint(i / NSEG), p1f = curveF.getPoint((i + 1) / NSEG);
+      segsF[i].position.addVectors(p0f, p1f).multiplyScalar(0.5);
+      segsF[i].quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().subVectors(p1f, p0f).normalize());
+
+      const p0p = curveP.getPoint(i / NSEG), p1p = curveP.getPoint((i + 1) / NSEG);
+      segsP[i].position.addVectors(p0p, p1p).multiplyScalar(0.5);
+      segsP[i].quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().subVectors(p1p, p0p).normalize());
+    }
+  };
+  updateCompAnim(0.6);
+})();
+
+// ==================== LABORATÓRIO 2: VIGA 3D ANIMADA COM FLT ====================
+let updateFLTAnim = () => {};
+(function buildDynamicFLT() {
+  const gFLT = new THREE.Group();
+  gFLT.position.set(3.85, 1.68, 1.35);
+  gFLT.rotation.y = -0.95;
+  gFLT.rotation.x = 0.14;
+  layers.demoFLT.add(gFLT);
+
+  const L = 2.60, hSec = 0.40, bF = 0.24, tF = 0.026, tW = 0.018;
+  const ghostMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true, transparent: true, opacity: 0.22 });
+  const gt = new THREE.Mesh(new THREE.BoxGeometry(bF, tF, L), ghostMat); gt.position.y = hSec / 2;
+  const gb = new THREE.Mesh(new THREE.BoxGeometry(bF, tF, L), ghostMat); gb.position.y = -hSec / 2;
+  const gw = new THREE.Mesh(new THREE.BoxGeometry(tW, hSec, L), ghostMat);
+  gFLT.add(gt, gb, gw);
+
+  const hw = bF / 2, hh = hSec / 2, tw = tW / 2;
+  const ring = [
+    [-hw, hh], [hw, hh], [hw, hh - tF], [tw, hh - tF],
+    [tw, -hh + tF], [hw, -hh + tF], [hw, -hh], [-hw, -hh],
+    [-hw, -hh + tF], [-tw, -hh + tF], [-tw, hh - tF], [-hw, hh - tF]
+  ];
+  const segs = 56, nR = ring.length;
+  const positions = new Float32Array((segs + 1) * nR * 3);
+  const colors = new Float32Array((segs + 1) * nR * 3);
+  const indices = [];
+
+  const cComp = new THREE.Color(0xef4444), cNeut = new THREE.Color(0x94a3b8), cTens = new THREE.Color(0x3b82f6);
+  for (let i = 0; i <= segs; i++) {
+    for (let j = 0; j < nR; j++) {
+      const ly = ring[j][1];
+      const ny = THREE.MathUtils.clamp(ly / hh, -1, 1);
+      const c = new THREE.Color();
+      if (ny >= 0) c.lerpColors(cNeut, cComp, ny);
+      else c.lerpColors(cNeut, cTens, -ny);
+      const k = (i * nR + j) * 3;
+      colors[k] = c.r; colors[k + 1] = c.g; colors[k + 2] = c.b;
+    }
+  }
+  for (let i = 0; i < segs; i++) {
+    for (let j = 0; j < nR; j++) {
+      const jn = (j + 1) % nR;
+      const a = i * nR + j, b = i * nR + jn, c = (i + 1) * nR + jn, d = (i + 1) * nR + j;
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.34, metalness: 0.35, side: THREE.DoubleSide
+  }));
+  tagMesh(mesh, 'escudo_flt', 'Simulação 3D de Flambagem Lateral com Torção (FLT)');
+  gFLT.add(mesh);
+
+  [-L / 2, L / 2].forEach(zz => {
+    const sup = addEdges(new THREE.Mesh(
+      new THREE.BoxGeometry(0.34, 0.48, 0.04),
+      new THREE.MeshStandardMaterial({ color: 0x475569, transparent: true, opacity: 0.55 })
+    ));
+    sup.position.set(0, 0, zz);
+    gFLT.add(sup);
+  });
+
+  const arrowLat = makeArrow3D(new THREE.Vector3(0, 0.22, 0), new THREE.Vector3(1, 0, 0), 0.52, 0xef4444);
+  const arcTor = makeMomentArc3D(new THREE.Vector3(0.38, -0.04, 0.05), 0.26, -0.3, Math.PI * 0.85, 0xfacc15, 'z');
+  gFLT.add(arrowLat, arcTor);
+
+  updateFLTAnim = (tSec) => {
+    const amp = 0.55 + 0.45 * Math.sin(tSec * 2.2);
+    for (let i = 0; i <= segs; i++) {
+      const s = i / segs;
+      const z = -L / 2 + s * L;
+      const m = Math.sin(Math.PI * s) * amp;
+      const uLat = 0.42 * m;
+      const vVert = -0.09 * m;
+      const phi = 0.65 * m;
+      const cp = Math.cos(phi), sp = Math.sin(phi);
+      for (let j = 0; j < nR; j++) {
+        const [lx, ly] = ring[j];
+        const k = (i * nR + j) * 3;
+        positions[k]     = uLat - ly * sp + lx * cp;
+        positions[k + 1] = vVert + ly * cp + lx * sp;
+        positions[k + 2] = z;
+      }
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+    arcTor.position.x = 0.40 * amp;
+  };
+  updateFLTAnim(0.6);
+})();
+
+// ==================== AVATAR ENGENHEIRO 1ª / 3ª PESSOA + VOO LIVRE (Y-UP) ====================
+const avatarGroup = new THREE.Group();
+let avPernaL, avPernaR, avBracoL, avBracoR;
+(function buildEngineerAvatar() {
+  const mSkin = new THREE.MeshStandardMaterial({ color: 0xd9b596, roughness: 0.7 });
+  const mPants = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+  const mShirt = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.7 });
+  const mVest = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.55 });
+  const mHelmet = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 });
+
+  function box(w, h, d, mat, px, py, pz) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(px, py, pz);
+    m.castShadow = true;
+    m.raycast = () => {};
+    return m;
+  }
+  avPernaL = new THREE.Group(); avPernaL.position.set(-0.095, 0.82, 0); avPernaL.add(box(0.13, 0.82, 0.13, mPants, 0, -0.41, 0));
+  avPernaR = new THREE.Group(); avPernaR.position.set(0.095, 0.82, 0);  avPernaR.add(box(0.13, 0.82, 0.13, mPants, 0, -0.41, 0));
+  avBracoL = new THREE.Group(); avBracoL.position.set(-0.24, 1.30, 0);  avBracoL.add(box(0.10, 0.50, 0.10, mSkin, 0, -0.24, 0));
+  avBracoR = new THREE.Group(); avBracoR.position.set(0.24, 1.30, 0);   avBracoR.add(box(0.10, 0.50, 0.10, mSkin, 0, -0.24, 0));
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), mSkin);
+  head.position.set(0, 1.54, 0); head.raycast = () => {};
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.134, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mHelmet);
+  cap.position.set(0, 1.565, 0); cap.raycast = () => {};
+
+  avatarGroup.add(
+    avPernaL, avPernaR,
+    box(0.38, 0.52, 0.22, mShirt, 0, 1.08, 0),
+    box(0.40, 0.39, 0.245, mVest, 0, 1.08, 0),
+    avBracoL, avBracoR, head, cap
+  );
+  avatarGroup.visible = false;
+  scene.add(avatarGroup);
+})();
+
+// ==================== ESTADO GLOBAL, TRANSIÇÃO DE CÂMERA & SELEÇÃO ====================
+let curSlideIdx = 0;
+let raioxAtivo = false;
+let compAtivo = false;
+let fltAtivo = false;
+let activeChamadas = [];
+
+// Interpolação suave de câmera
+let camAnim = null;
+function animarCameraPara(posArr, alvoArr, durMs = 780) {
+  camAnim = {
+    p0: cam.position.clone(),
+    t0: ctl.target.clone(),
+    p1: new THREE.Vector3(...posArr),
+    t1: new THREE.Vector3(...alvoArr),
+    ini: performance.now(),
+    dur: durMs
+  };
+}
+renderer.domElement.addEventListener('pointerdown', () => { camAnim = null; });
+
+function aplicarRaioX(val) {
+  raioxAtivo = !!val;
+  layers.stubXray.visible = raioxAtivo;
+  concretePedestalMeshes.forEach(m => { m.material = raioxAtivo ? matConcreteXray : matConcrete; });
+  el('btn-raiox').classList.toggle('ativo', raioxAtivo);
+}
+function aplicarComp(val) {
+  compAtivo = !!val;
+  layers.demoComp.visible = compAtivo;
+  el('btn-comp').classList.toggle('ativo', compAtivo);
+}
+function aplicarFLT(val) {
+  fltAtivo = !!val;
+  layers.demoFLT.visible = fltAtivo;
+  el('btn-flt').classList.toggle('ativo', fltAtivo);
+}
+
+// Destaque pulsante em Raio-X (igual ao SET0418!)
+let destaqueObj = null;
+let destaquePulse = 0;
+function limparDestaque() {
+  if (destaqueObj) {
+    scene.remove(destaqueObj);
+    destaqueObj.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose();
+    });
+    destaqueObj = null;
+  }
+}
+
+function selecionarPeca(meshOrCatKey, darZoom = true) {
+  limparDestaque();
+  let catKey = typeof meshOrCatKey === 'string' ? meshOrCatKey : meshOrCatKey?.userData?.catKey;
+  if (!catKey || !CATALOGO_PECAS[catKey]) return;
+
+  let targetMesh = typeof meshOrCatKey === 'object' ? meshOrCatKey : pickables.find(m => m.userData.catKey === catKey && m.visible);
+  if (targetMesh && targetMesh.geometry) {
+    targetMesh.updateWorldMatrix(true, false);
+    const gClone = targetMesh.geometry.clone().applyMatrix4(targetMesh.matrixWorld);
+    const edges = new THREE.EdgesGeometry(gClone, 20);
+    const fillMat = new THREE.MeshBasicMaterial({
+      color: 0xffd000, side: THREE.DoubleSide, transparent: true, opacity: 0.25,
+      depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
+    const frontMat = new THREE.LineBasicMaterial({ color: 0xffe600, transparent: true, opacity: 0.98 });
+    const xrayMat = new THREE.LineDashedMaterial({ color: 0xff8c00, dashSize: 0.08, gapSize: 0.05, transparent: true, opacity: 0.78, depthTest: false });
+    const lX = new THREE.LineSegments(edges.clone(), xrayMat);
+    lX.computeLineDistances();
+    destaqueObj = new THREE.Group();
+    destaqueObj.add(new THREE.Mesh(gClone, fillMat), new THREE.LineSegments(edges, frontMat), lX);
+    destaqueObj.traverse(o => { o.raycast = () => {}; });
+    scene.add(destaqueObj);
+
+    if (darZoom && !walkActive) {
+      gClone.computeBoundingBox();
+      const box = gClone.boundingBox;
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3()).length();
+      const dist = Math.max(1.35, Math.min(5.2, size * 1.65));
+      const dirCam = cam.position.clone().sub(ctl.target).normalize();
+      if (dirCam.lengthSq() < 0.01) dirCam.set(0.6, 0.35, 0.72).normalize();
+      const newPos = center.clone().add(dirCam.multiplyScalar(dist));
+      newPos.y = Math.max(0.45, newPos.y);
+      animarCameraPara([newPos.x, newPos.y, newPos.z], [center.x, center.y, center.z], 650);
+    }
+  }
+
+  // Preencher Ficha Técnica na Sidebar
+  const info = CATALOGO_PECAS[catKey];
+  el('ficha-conteudo').innerHTML = `
+    <span class="ficha-tag">${info.cod}</span>
+    <h3>${info.nome}</h3>
+    <div style="font-size:11.5px;color:#5b6470;margin-bottom:8px">${info.sub}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+      <button type="button" id="btn-ficha-voltar">← Voltar p/ Slides</button>
+      <button type="button" class="ativo" id="btn-ficha-zoom">🔍 Reenquadrar Peça</button>
+    </div>
+    <table class="ficha-table">
+      <tr><td>Esforços</td><td>${info.esforcos}</td></tr>
+      <tr><td>Verificação</td><td>${info.elu}</td></tr>
+      <tr><td>Geometria</td><td>${info.geometria}</td></tr>
+    </table>
+    <div class="ficha-why">
+      <b>Por que é assim?</b><br>${info.motivo}
+    </div>
+  `;
+  el('btn-ficha-voltar').onclick = () => trocarAbaSidebar('tour');
+  el('btn-ficha-zoom').onclick = () => selecionarPeca(targetMesh || catKey, true);
+  trocarAbaSidebar('ficha');
+}
+
+function trocarAbaSidebar(qual) {
+  const ehFicha = qual === 'ficha';
+  el('etab-tour').classList.toggle('ativo', !ehFicha);
+  el('etab-ficha').classList.toggle('ativo', ehFicha);
+  el('rol-tour').hidden = ehFicha;
+  el('rol-ficha').hidden = !ehFicha;
+}
+el('etab-tour').onclick = () => trocarAbaSidebar('tour');
+el('etab-ficha').onclick = () => trocarAbaSidebar('ficha');
+
+// ==================== CHAMADAS 3D EM COTOVELO COM ANTI-COLISÃO ====================
+function atualizarChamadasTela() {
+  const W = cenaEl.clientWidth, H = cenaEl.clientHeight;
+  svgOverlay.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svgOverlay.innerHTML = '';
+  calloutsLayer.innerHTML = '';
+  if (walkActive || !activeChamadas.length || W < 360) return;
+
+  const postos = [];
+  activeChamadas.forEach((c) => {
+    const v = new THREE.Vector3(...c.pos).project(cam);
+    if (v.z > 1) return;
+    const ax = (v.x * 0.5 + 0.5) * W;
+    const ay = (-v.y * 0.5 + 0.5) * H;
+    if (ax < -40 || ax > W + 40 || ay < -40 || ay > H + 40) return;
+
+    const dirR = ax >= W * 0.48 ? 1 : -1;
+    const cardW = 242, cardH = 52;
+    let cx = dirR > 0 ? Math.min(W - cardW - 76, ax + 56) : Math.max(76, ax - 56 - cardW);
+    let cy = THREE.MathUtils.clamp(ay - cardH / 2, 72, H - 195);
+
+    for (let k = 0; k < 10; k++) {
+      const colide = postos.some(p =>
+        cx < p.cx + cardW + 8 && p.cx < cx + cardW + 8 && Math.abs(cy - p.cy) < cardH + 8
+      );
+      if (!colide) break;
+      cy = THREE.MathUtils.clamp(cy + (k % 2 === 0 ? 1 : -1) * (k + 1) * 32, 70, H - 185);
+    }
+    postos.push({ c, ax, ay, cx, cy, cardW, cardH });
+  });
+
+  postos.forEach(({ c, ax, ay, cx, cy, cardW, cardH }) => {
+    const pill = document.createElement('div');
+    pill.className = 'chamada-pill';
+    pill.style.left = `${cx}px`;
+    pill.style.top = `${cy}px`;
+    pill.style.setProperty('--c', c.cor);
+    pill.innerHTML = `<b>${c.tit}</b><span>${c.sub}</span>`;
+    pill.onclick = () => selecionarPeca(c.id, true);
+    calloutsLayer.appendChild(pill);
+
+    const anchorX = ax < cx + cardW / 2 ? cx : cx + cardW;
+    const anchorY = cy + cardH / 2;
+    const elbowX = ax < cx + cardW / 2 ? anchorX - 18 : anchorX + 18;
+
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    poly.setAttribute('points', `${anchorX},${anchorY} ${elbowX},${anchorY} ${ax},${ay}`);
+    poly.setAttribute('fill', 'none');
+    poly.setAttribute('stroke', c.cor);
+    poly.setAttribute('stroke-width', '1.8');
+    svgOverlay.appendChild(poly);
+
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    dot.setAttribute('cx', ax); dot.setAttribute('cy', ay); dot.setAttribute('r', '4.5');
+    dot.setAttribute('fill', c.cor); dot.setAttribute('stroke', '#0f172a'); dot.setAttribute('stroke-width', '1.5');
+    svgOverlay.appendChild(dot);
+  });
+}
+
+// ==================== MODO PASSEIO 1ª / 3ª PESSOA + VOO (IGUAL AO PROJETO 49) ====================
+let walkActive = false;
+let thirdPerson = true;
+let flyMode = false;
+const walkPos = new THREE.Vector3(0.0, 0.0, 4.65);
+let walkYaw = 0;       // 0 = olhando para -Z (em direção ao centro da torre!)
+let walkPitch = 0.10;
+let vy = 0;
+let walkPhase = 0;
+let walkPointerLocked = false;
+let walkLastClient = null;
+const keysWalk = {};
+let lastSpaceTs = 0;
+
+function groundHeightAt(x, z, curY) {
+  // Verifica se o engenheiro está sobre um dos 4 pedestais de concreto!
+  for (const [sx, sz] of corners) {
+    const px = sx * halfBase, pz = sz * halfBase;
+    if (Math.abs(x - px) < 0.48 && Math.abs(z - pz) < 0.48) {
+      if (curY >= 0.42) return yPedTop; // Em cima do pedestal (+0,72 m)!
+    }
+  }
+  // Ou sobre a plataforma de vigia lá no alto (+9,86 m)!
+  if (Math.abs(x) < 1.15 && Math.abs(z) < 1.15 && curY >= 9.55) {
+    return 9.86;
+  }
+  return 0.0;
+}
+
+function resolvePedestalCollision(pos) {
+  if (pos.y >= 0.66) return;
+  for (const [sx, sz] of corners) {
+    const px = sx * halfBase, pz = sz * halfBase;
+    const dx = pos.x - px, dz = pos.z - pz;
+    const halfBox = 0.62;
+    if (Math.abs(dx) < halfBox && Math.abs(dz) < halfBox) {
+      if (Math.abs(dx) > Math.abs(dz)) pos.x = px + Math.sign(dx || 1) * halfBox;
+      else pos.z = pz + Math.sign(dz || 1) * halfBox;
+    }
+  }
+}
+
+function posicionarCameraPasseio() {
+  const lookDirX = -Math.sin(walkYaw);
+  const lookDirZ = -Math.cos(walkYaw);
+
+  avatarGroup.position.copy(walkPos);
+  avatarGroup.rotation.y = walkYaw + Math.PI;
+  avatarGroup.visible = walkActive && thirdPerson;
+
+  const eyeY = walkPos.y + 1.64;
+  if (thirdPerson) {
+    const dist = 2.85;
+    const camY = Math.max(0.28, walkPos.y + 1.95 - Math.sin(walkPitch) * 1.35);
+    cam.position.set(walkPos.x - lookDirX * dist, camY, walkPos.z - lookDirZ * dist);
+    const alvo = new THREE.Vector3(
+      walkPos.x + lookDirX * 3.8,
+      eyeY + Math.sin(walkPitch) * 2.4,
+      walkPos.z + lookDirZ * 3.8
+    );
+    ctl.target.copy(alvo);
+    cam.lookAt(alvo);
+  } else {
+    cam.position.set(walkPos.x, eyeY, walkPos.z);
+    const alvo = new THREE.Vector3(
+      walkPos.x + lookDirX * 3.0 * Math.cos(walkPitch),
+      eyeY + Math.sin(walkPitch) * 3.0,
+      walkPos.z + lookDirZ * 3.0 * Math.cos(walkPitch)
+    );
+    ctl.target.copy(alvo);
+    cam.lookAt(alvo);
+  }
+}
+
+function atualizarHudWalk() {
+  const yStr = walkPos.y.toFixed(2).replace('.', ',');
+  let localTxt = flyMode ? 'Voo livre' : (walkPos.y > 9.0 ? 'Plataforma Vigia' : walkPos.y > 0.5 ? 'Topo do Pedestal' : 'Piso Nevado');
+  el('hw-estado').textContent = `${localTxt} · Y = +${yStr} m`;
+  el('hw-estado').className = 'hw-badge' + (flyMode ? ' voo' : '');
+  const txtVis = thirdPerson ? '👤 3ª Pessoa (V)' : '👁 1ª Pessoa (V)';
+  el('hw-visao').textContent = txtVis;
+  el('btn-pessoa').textContent = txtVis;
+  el('hw-voar').classList.toggle('ativo', flyMode);
+}
+
+function entrarPasseio(emTerceira = true, pedirLock = false) {
+  camAnim = null;
+  thirdPerson = !!emTerceira;
+  if (!walkActive) {
+    walkPos.set(0.15, 0.0, 4.45);
+    walkYaw = 0.04;
+    walkPitch = 0.08;
+    flyMode = false;
+    vy = 0;
+  }
+  walkActive = true;
+  walkLastClient = null;
+  ctl.enabled = false;
+  aplicarComp(false);
+  aplicarFLT(false);
+
+  el('btn-entrar').classList.add('ativo');
+  el('btn-pessoa').hidden = false;
+  el('hud-walk').hidden = false;
+  el('walk-crosshair').hidden = false;
+  el('slide-card').hidden = true;
+  el('seta-dica-s1').hidden = true;
+  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) el('touch-pad').hidden = false;
+  cenaEl.classList.add('modo-walk');
+  atualizarChamadasTela();
+
+  if (pedirLock && renderer.domElement.requestPointerLock) {
+    try { renderer.domElement.requestPointerLock(); } catch (e) {}
+  }
+  posicionarCameraPasseio();
+  atualizarHudWalk();
+}
+
+function sairPasseio(irSlideIdx) {
+  if (!walkActive) return;
+  walkActive = false;
+  flyMode = false;
+  vy = 0;
+  walkLastClient = null;
+  if (document.pointerLockElement && document.exitPointerLock) {
+    try { document.exitPointerLock(); } catch (e) {}
+  }
+  avatarGroup.visible = false;
+  ctl.enabled = true;
+  el('btn-entrar').classList.remove('ativo');
+  el('btn-pessoa').hidden = true;
+  el('hud-walk').hidden = true;
+  el('walk-crosshair').hidden = true;
+  el('touch-pad').hidden = true;
+  el('slide-card').hidden = false;
+  cenaEl.classList.remove('modo-walk');
+
+  const targetIdx = irSlideIdx !== undefined ? irSlideIdx : (curSlideIdx === 7 ? 0 : curSlideIdx);
+  irParaSlide(targetIdx);
+}
+
+function alternarPessoa() {
+  thirdPerson = !thirdPerson;
+  if (walkActive) { posicionarCameraPasseio(); atualizarHudWalk(); }
+}
+
+// ==================== NAVEGAÇÃO ENTRE OS 8 SLIDES 3D ====================
+function construirUIListaEDots() {
+  const listEl = el('slide-list');
+  const dotsEl = el('vista-dots');
+  listEl.innerHTML = '';
+  dotsEl.innerHTML = '';
+
+  SLIDES.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'slide-item-btn' + (i === 0 ? ' ativo' : '');
+    b.innerHTML = `<span class="s-num">${i + 1}</span><div><b>${s.titulo}</b><span class="s-sub">${s.tag}</span></div>`;
+    b.onclick = () => irParaSlide(i);
+    listEl.appendChild(b);
+
+    const d = document.createElement('button');
+    d.type = 'button';
+    d.className = 'vdot' + (s.walk ? ' walk-dot' : '') + (i === 0 ? ' ativo' : '');
+    d.title = `${i + 1}/${SLIDES.length} · ${s.titulo}`;
+    d.onclick = () => irParaSlide(i);
+    dotsEl.appendChild(d);
+  });
+}
+
+function irParaSlide(idx, instant = false) {
+  curSlideIdx = Math.max(0, Math.min(SLIDES.length - 1, idx));
+  const s = SLIDES[curSlideIdx];
+
+  Array.from(el('slide-list').children).forEach((b, i) => b.classList.toggle('ativo', i === curSlideIdx));
+  Array.from(el('vista-dots').children).forEach((d, i) => d.classList.toggle('ativo', i === curSlideIdx));
+  el('nav-prev').classList.toggle('inativo', curSlideIdx === 0);
+  el('nav-next').classList.toggle('inativo', curSlideIdx === SLIDES.length - 1);
+  el('seta-dica-s1').hidden = (curSlideIdx !== 0);
+
+  if (s.walk) {
+    entrarPasseio(true, false);
+    return;
+  }
+  if (walkActive) {
+    walkActive = false;
+    avatarGroup.visible = false;
+    ctl.enabled = true;
+    el('btn-entrar').classList.remove('ativo');
+    el('btn-pessoa').hidden = true;
+    el('hud-walk').hidden = true;
+    el('walk-crosshair').hidden = true;
+    el('touch-pad').hidden = true;
+    cenaEl.classList.remove('modo-walk');
+  }
+
+  el('slide-card').hidden = false;
+  el('sc-counter').textContent = `${curSlideIdx + 1} / ${SLIDES.length}`;
+  el('sc-tag').textContent = s.tag;
+  el('sc-title').textContent = s.titulo;
+  el('sc-body').innerHTML = s.corpo;
+
+  const act = el('sc-actions');
+  act.innerHTML = '';
+  if (s.focoGrupo) {
+    const bf = document.createElement('button');
+    bf.type = 'button'; bf.className = 'sc-btn';
+    bf.textContent = '📋 Ver Ficha NBR 8800';
+    bf.onclick = () => selecionarPeca(s.focoGrupo, false);
+    act.appendChild(bf);
+  }
+  if (curSlideIdx < SLIDES.length - 1) {
+    const bn = document.createElement('button');
+    bn.type = 'button';
+    bn.className = 'sc-btn' + (curSlideIdx === SLIDES.length - 2 ? ' walk' : '');
+    bn.textContent = curSlideIdx === SLIDES.length - 2 ? '🚶 Próximo: Andar pela Obra →' : 'Próximo Slide (→)';
+    bn.onclick = () => irParaSlide(curSlideIdx + 1);
+    act.appendChild(bn);
+  }
+
+  aplicarRaioX(s.raiox);
+  aplicarComp(s.comp);
+  aplicarFLT(s.flt);
+  limparDestaque();
+  activeChamadas = s.chamadas || [];
+
+  if (instant) {
+    cam.position.set(...s.cam);
+    ctl.target.set(...s.alvo);
+    ctl.update();
+  } else {
+    animarCameraPara(s.cam, s.alvo, 820);
+  }
+}
+
+// ==================== EVENTOS DE UI, TECLADO, MOUSE & CLIQUE 3D ====================
+el('nav-prev').onclick = () => { if (curSlideIdx > 0) irParaSlide(curSlideIdx - 1); };
+el('nav-next').onclick = () => { if (curSlideIdx < SLIDES.length - 1) irParaSlide(curSlideIdx + 1); };
+el('seta-dica-s1').onclick = () => irParaSlide(1);
+
+el('btn-gaveta').onclick = () => {
+  const fechada = document.body.classList.toggle('gaveta-fechada');
+  el('btn-gaveta').classList.toggle('ativo', !fechada);
+  onResize();
+};
+el('btn-raiox').onclick = () => aplicarRaioX(!raioxAtivo);
+el('btn-comp').onclick = () => {
+  const nv = !compAtivo;
+  aplicarComp(nv);
+  if (nv && !walkActive) animarCameraPara(SLIDES[5].cam, SLIDES[5].alvo, 700);
+};
+el('btn-flt').onclick = () => {
+  const nv = !fltAtivo;
+  aplicarFLT(nv);
+  if (nv && !walkActive) animarCameraPara(SLIDES[6].cam, SLIDES[6].alvo, 700);
+};
+el('btn-zfit').onclick = () => irParaSlide(curSlideIdx);
+el('btn-entrar').onclick = () => { if (walkActive) sairPasseio(); else irParaSlide(7); };
+el('btn-ir-andar-side').onclick = () => { fecharPopup(); irParaSlide(7); };
+el('btn-pessoa').onclick = alternarPessoa;
+el('hw-visao').onclick = alternarPessoa;
+el('hw-voar').onclick = () => {
+  flyMode = !flyMode; vy = 0;
+  if (flyMode && walkPos.y < 0.4) walkPos.y = 1.8;
+  atualizarHudWalk(); posicionarCameraPasseio();
+};
+el('hw-topo').onclick = () => {
+  flyMode = false; vy = 0;
+  walkPos.set(0.0, 9.86, 0.75);
+  walkYaw = 0; walkPitch = -0.25;
+  atualizarHudWalk(); posicionarCameraPasseio();
+};
+el('hw-sair').onclick = () => sairPasseio(0);
+
+// Checkboxes de camadas
+[
+  ['chk-pedestal', layers.pedestal],
+  ['chk-luva', layers.luva],
+  ['chk-paraf', layers.paraf],
+  ['chk-montantes', layers.montantes],
+  ['chk-trelica', layers.trelica],
+  ['chk-topo', layers.topo],
+  ['chk-neve', layers.neve]
+].forEach(([id, grp]) => {
+  el(id).onchange = function () { grp.visible = this.checked; };
+});
+
+// Touch buttons
+document.querySelectorAll('.tp-btn').forEach(btn => {
+  const k = btn.dataset.k;
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); keysWalk[k] = true; });
+  btn.addEventListener('pointerup', () => { keysWalk[k] = false; });
+  btn.addEventListener('pointerleave', () => { keysWalk[k] = false; });
+});
+
+// Popup & Lightbox dos 4 Prints
+const PRINT_CAPTIONS = [
+  'Print 1 / 4 — Perna esquerda inclinada, pedestal tronco-piramidal com 3 frisos e pescoço livre até o 1º nó',
+  'Print 2 / 4 — Painel frontal completo: travessa horizontal, escudo central (Lb/2), pendural e diagonais em K/V',
+  'Print 3 / 4 — Passagem livre sob a 1ª travessa (soldado abrigado) e canto direito com chapas de nó a 90°',
+  'Print 4 / 4 — Close-up da luva trapezoidal com 2 fileiras verticais de 3 parafusos sobre o pedestal de concreto'
+];
+let lbIdx = 0;
+let realceAtivo = true;
+
+function abrirPopup() { el('popup-origem').hidden = false; }
+function fecharPopup() { el('popup-origem').hidden = true; }
+function abrirLightbox(idx) {
+  lbIdx = (idx + 4) % 4;
+  const img = el('lb-img');
+  img.src = `./img/print-${lbIdx + 1}.png`;
+  img.classList.toggle('realce', realceAtivo);
+  el('lb-caption').textContent = PRINT_CAPTIONS[lbIdx];
+  el('lightbox-modal').hidden = false;
+}
+function fecharLightbox() { el('lightbox-modal').hidden = true; }
+
+el('btn-abrir-popup').onclick = abrirPopup;
+el('btn-popup-top').onclick = abrirPopup;
+el('btn-fechar-popup').onclick = fecharPopup;
+el('btn-popup-tour').onclick = () => { fecharPopup(); irParaSlide(0); };
+el('btn-popup-walk').onclick = () => { fecharPopup(); irParaSlide(7); };
+el('popup-origem').addEventListener('click', (e) => { if (e.target === el('popup-origem')) fecharPopup(); });
+
+el('btn-realce-prints').onclick = function () {
+  realceAtivo = !realceAtivo;
+  this.classList.toggle('ativo', realceAtivo);
+  this.textContent = `☀ Realce Noturno: ${realceAtivo ? 'ON' : 'OFF'}`;
+  el('prints-grid').classList.toggle('realce', realceAtivo);
+  el('lb-img').classList.toggle('realce', realceAtivo);
+};
+
+document.querySelectorAll('.print-card').forEach(card => {
+  card.onclick = () => abrirLightbox(Number(card.dataset.idx));
+});
+el('btn-fechar-lb').onclick = fecharLightbox;
+el('lb-prev').onclick = () => abrirLightbox(lbIdx - 1);
+el('lb-next').onclick = () => abrirLightbox(lbIdx + 1);
+el('lightbox-modal').addEventListener('click', (e) => { if (e.target === el('lightbox-modal')) fecharLightbox(); });
+
+// Raycasting (Hover & Clique em Peça 3D)
+const raycaster = new THREE.Raycaster();
+let downPos = null;
+
+function hitTest(clientX, clientY) {
+  const r = renderer.domElement.getBoundingClientRect();
+  if (r.width < 10 || r.height < 10) return null;
+  const ndc = new THREE.Vector2(
+    ((clientX - r.left) / r.width) * 2 - 1,
+    -((clientY - r.top) / r.height) * 2 + 1
+  );
+  raycaster.setFromCamera(ndc, cam);
+  const vis = pickables.filter(m => {
+    let p = m;
+    while (p) { if (!p.visible) return false; p = p.parent; }
+    return true;
+  });
+  const hits = raycaster.intersectObjects(vis, false);
+  return hits.length ? hits[0].object : null;
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  downPos = [e.clientX, e.clientY];
+  hoverTip.style.display = 'none';
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (e.button !== 0) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  if (walkActive && walkPointerLocked) {
+    const h = hitTest(r.left + r.width * 0.5, r.top + r.height * 0.5);
+    if (h) selecionarPeca(h, false);
+    return;
+  }
+  if (!downPos || Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 5) return;
+  if (walkActive && !walkPointerLocked && renderer.domElement.requestPointerLock) {
+    try { renderer.domElement.requestPointerLock(); } catch (err) {}
+  }
+  const h = hitTest(e.clientX, e.clientY);
+  if (h) selecionarPeca(h, !walkActive);
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (walkActive) return;
+  if (e.buttons !== 0) { hoverTip.style.display = 'none'; return; }
+  const h = hitTest(e.clientX, e.clientY);
+  if (!h || !CATALOGO_PECAS[h.userData.catKey]) {
+    hoverTip.style.display = 'none';
+    renderer.domElement.style.cursor = 'grab';
+    return;
+  }
+  renderer.domElement.style.cursor = 'pointer';
+  const info = CATALOGO_PECAS[h.userData.catKey];
+  hoverTip.innerHTML = `
+    <div class="ht-tit">${info.nome}</div>
+    <div class="ht-sub">${info.cod}${h.userData.labelExtra ? ' · ' + h.userData.labelExtra : ''}</div>
+    <div class="ht-meta">Clique para dar zoom e abrir a ficha técnica NBR 8800</div>
+  `;
+  hoverTip.style.display = 'block';
+  hoverTip.style.left = Math.min(window.innerWidth - 310, e.clientX + 14) + 'px';
+  hoverTip.style.top = Math.min(window.innerHeight - 110, Math.max(10, e.clientY + 14)) + 'px';
+});
+renderer.domElement.addEventListener('pointerleave', () => { hoverTip.style.display = 'none'; walkLastClient = null; });
+
+// Mira estilo Minecraft (PointerLock + Fallback direto sem segurar botão!)
+function girarMiraWalk(dx, dy, sens) {
+  walkYaw -= dx * sens;
+  walkPitch = Math.max(-1.22, Math.min(1.22, walkPitch - dy * sens * 0.92));
+  posicionarCameraPasseio();
+}
+window.addEventListener('mousemove', (e) => {
+  if (!walkActive) return;
+  if (document.pointerLockElement === renderer.domElement) {
+    girarMiraWalk(e.movementX || 0, e.movementY || 0, 0.0024);
+    walkLastClient = null;
+    return;
+  }
+  const r = renderer.domElement.getBoundingClientRect();
+  const dentro = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  if (!dentro || e.target.closest('#hud-walk, #barra-topo, #touch-pad')) { walkLastClient = null; return; }
+  if (walkLastClient) {
+    const dx = e.clientX - walkLastClient[0], dy = e.clientY - walkLastClient[1];
+    if (Math.abs(dx) < 150 && Math.abs(dy) < 150) girarMiraWalk(dx, dy, 0.0036);
+  }
+  walkLastClient = [e.clientX, e.clientY];
+});
+document.addEventListener('pointerlockchange', () => {
+  walkPointerLocked = (document.pointerLockElement === renderer.domElement);
+});
+
+// Teclado Global (Slides + Lightbox + Walk Mode WASD/Voo)
+window.addEventListener('keydown', (ev) => {
+  const code = ev.code || '', key = ev.key || '';
+
+  if (!el('lightbox-modal').hidden) {
+    if (key === 'Escape') fecharLightbox();
+    else if (key === 'ArrowRight') abrirLightbox(lbIdx + 1);
+    else if (key === 'ArrowLeft') abrirLightbox(lbIdx - 1);
+    return;
+  }
+  if (!el('popup-origem').hidden) {
+    if (key === 'Escape' || key === 'Enter' || key === 'ArrowRight') {
+      ev.preventDefault();
+      fecharPopup();
+    }
+    return;
+  }
+
+  if (walkActive) {
+    keysWalk[code] = true; keysWalk[key] = true;
+    if (['KeyW','KeyA','KeyS','KeyD','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code)) {
+      ev.preventDefault();
+    }
+    if ((code === 'Space' || key === ' ') && !ev.repeat) {
+      const now = performance.now();
+      if (now - lastSpaceTs < 340) {
+        flyMode = !flyMode; vy = 0;
+        if (flyMode && walkPos.y < 0.3) walkPos.y = 1.6;
+      } else if (!flyMode) {
+        const gY = groundHeightAt(walkPos.x, walkPos.z, walkPos.y);
+        if (walkPos.y <= gY + 0.05) vy = 4.9; // Pulo!
+      }
+      lastSpaceTs = now;
+      atualizarHudWalk();
+    }
+    if ((code === 'KeyV' || key === 'v' || key === 'V') && !ev.repeat) alternarPessoa();
+    if (key === 'Escape' && !walkPointerLocked) sairPasseio(0);
+    return;
+  }
+
+  // Navegação pelos slides 3D com setas ← →
+  if (key === 'ArrowRight') {
+    ev.preventDefault();
+    if (curSlideIdx < SLIDES.length - 1) irParaSlide(curSlideIdx + 1);
+  } else if (key === 'ArrowLeft') {
+    ev.preventDefault();
+    if (curSlideIdx > 0) irParaSlide(curSlideIdx - 1);
+  }
+});
+
+window.addEventListener('keyup', (ev) => {
+  if (ev.code) keysWalk[ev.code] = false;
+  if (ev.key) keysWalk[ev.key] = false;
+});
+window.addEventListener('blur', () => {
+  Object.keys(keysWalk).forEach(k => { keysWalk[k] = false; });
+  walkLastClient = null;
+});
+
+function onResize() {
+  const w = cenaEl.clientWidth || window.innerWidth;
+  const h = cenaEl.clientHeight || window.innerHeight;
+  cam.aspect = w / h;
+  cam.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  atualizarChamadasTela();
+}
+window.addEventListener('resize', onResize);
+new ResizeObserver(onResize).observe(cenaEl);
+
+// ==================== LOOP PRINCIPAL 60 FPS ====================
+let prevTs = 0;
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = prevTs ? Math.min(0.05, (now - prevTs) / 1000) : 0.016;
+  prevTs = now;
+  const tSec = now * 0.001;
+
+  if (camAnim) {
+    const u = Math.min(1, (now - camAnim.ini) / camAnim.dur);
+    const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    cam.position.lerpVectors(camAnim.p0, camAnim.p1, e);
+    ctl.target.lerpVectors(camAnim.t0, camAnim.t1, e);
+    ctl.update();
+    if (u >= 1) camAnim = null;
+  } else if (!walkActive) {
+    ctl.update();
+  }
+
+  if (walkActive) {
+    const fwd = (keysWalk.KeyW || keysWalk.ArrowUp || keysWalk.w || keysWalk.W ? 1 : 0)
+              - (keysWalk.KeyS || keysWalk.ArrowDown || keysWalk.s || keysWalk.S ? 1 : 0);
+    const str = (keysWalk.KeyD || keysWalk.ArrowRight || keysWalk.d || keysWalk.D ? 1 : 0)
+              - (keysWalk.KeyA || keysWalk.ArrowLeft || keysWalk.a || keysWalk.A ? 1 : 0);
+    const vFly = flyMode
+      ? ((keysWalk.Space || keysWalk[' '] ? 1 : 0) - (keysWalk.ShiftLeft || keysWalk.ShiftRight || keysWalk.Shift ? 1 : 0))
+      : 0;
+
+    const vel = flyMode ? 6.8 : 3.9;
+    const fx = -Math.sin(walkYaw), fz = -Math.cos(walkYaw);
+    const rx = Math.cos(walkYaw),  rz = -Math.sin(walkYaw);
+
+    if (fwd || str) {
+      const dx = fx * fwd + rx * str;
+      const dz = fz * fwd + rz * str;
+      const len = Math.hypot(dx, dz) || 1;
+      walkPos.x += (dx / len) * vel * dt;
+      walkPos.z += (dz / len) * vel * dt;
+      if (!flyMode) resolvePedestalCollision(walkPos);
+
+      walkPhase += dt * (flyMode ? 4.5 : 10.5);
+      const sw = Math.sin(walkPhase) * 0.48;
+      avPernaL.rotation.x = sw; avPernaR.rotation.x = -sw;
+      avBracoL.rotation.x = -sw * 0.8; avBracoR.rotation.x = sw * 0.8;
+    } else {
+      avPernaL.rotation.x = avPernaR.rotation.x = avBracoL.rotation.x = avBracoR.rotation.x = 0;
+    }
+
+    walkPos.x = THREE.MathUtils.clamp(walkPos.x, -16, 16);
+    walkPos.z = THREE.MathUtils.clamp(walkPos.z, -16, 16);
+
+    if (flyMode) {
+      walkPos.y = THREE.MathUtils.clamp(walkPos.y + vFly * 5.2 * dt, 0, 15.5);
+    } else {
+      walkPos.y += vy * dt;
+      vy -= 12.5 * dt;
+      const floorY = groundHeightAt(walkPos.x, walkPos.z, walkPos.y);
+      if (walkPos.y <= floorY) {
+        walkPos.y = floorY;
+        vy = 0;
+      }
+    }
+    posicionarCameraPasseio();
+    atualizarHudWalk();
+  }
+
+  if (compAtivo) updateCompAnim(tSec);
+  if (fltAtivo) updateFLTAnim(tSec);
+
+  if (destaqueObj) {
+    destaquePulse += dt * 5.2;
+    const s = 0.5 + 0.5 * Math.sin(destaquePulse);
+    destaqueObj.children[0].material.opacity = 0.14 + 0.16 * s;
+  }
+
+  renderer.render(scene, cam);
+  atualizarChamadasTela();
+}
+
+// Inicialização + API para testes automatizados
+construirUIListaEDots();
+irParaSlide(0, true);
+if (location.hash.includes('popup=0')) fecharPopup();
+if (location.hash.includes('passeio=1')) { fecharPopup(); irParaSlide(7, true); }
+requestAnimationFrame(tick);
+
+window.__torre3d = {
+  pronto: true,
+  irParaSlide,
+  fecharPopup,
+  abrirPopup,
+  selecionarPeca,
+  entrarPasseio,
+  sairPasseio,
+  getEstado: () => ({
+    slide: curSlideIdx,
+    walk: walkActive,
+    thirdPerson,
+    fly: flyMode,
+    pos: walkPos.toArray(),
+    popupAberto: !el('popup-origem').hidden
+  })
+};
+</script>
+</body>
+</html>
